@@ -73,7 +73,6 @@ const cases = [
       method: "POST",
       headers: {
         ...common,
-        authorization: "Bearer invalid-test-token",
         "content-type": "application/json",
       },
       body: JSON.stringify({ padding: "x".repeat(81_000) }),

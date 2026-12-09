@@ -61,7 +61,6 @@ const GEMINI_RESPONSE_SCHEMA = {
     overall_next_move: { type: "string", description: "The single most useful practical next step for the freelancer." },
     requests: {
       type: "array",
-      maxItems: 8,
       items: {
         type: "object",
         properties: {
@@ -78,7 +77,6 @@ const GEMINI_RESPONSE_SCHEMA = {
           missing_information: { type: "array", maxItems: 6, items: { type: "string" } },
           evidence: {
             type: "array",
-            maxItems: 4,
             items: {
               type: "object",
               properties: {

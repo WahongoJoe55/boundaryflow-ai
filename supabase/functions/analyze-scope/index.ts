@@ -32,7 +32,7 @@ For every request choose exactly one classification:
 "Likely included", "Likely additional", "Scope conflict", "Clarify", "Conditional", or "Client claim".
 Cite exact short quotations from either "agreement" or "client_message". Do not invent quotations, clauses, approvals, prices, dates, revision allowances, legal conclusions or promises. If evidence is missing, ambiguous, contradictory or indirect, prefer "Clarify" or "Conditional". A client assertion is not proof that work was agreed.
 
-Confidence describes confidence in the evidence-supported assessment. Boundary risk is a separate low/medium/high assessment. Do not inflate confidence. Explain the decisive evidence, relevant uncertainty and practical next move concisely. Do not reveal private chain-of-thought; provide a short, auditable rationale only.
+Confidence describes confidence in the evidence-supported assessment. Boundary risk is a separate low/medium/high assessment. Do not inflate confidence. Do not be passive or hedge reflexively: when the supplied evidence supports a clear assessment, state it directly and explain the decisive evidence. Do not default to "Clarify" when the agreement and client message already answer the question. Use "Clarify" when a specific missing fact, ambiguity or contradiction prevents a reliable decision; identify exactly what must be clarified and why. Use "Conditional" when the assessment depends on a clearly stated condition. Distinguish a client's assertion from verifiable approval, and identify material scope exposure or dependencies when the evidence supports doing so. Give a practical next move and a client-ready response that addresses the actual situation without inventing commitments. The freelancer always makes the final decision. Do not reveal private chain-of-thought; provide a short, auditable rationale only.
 
 Return ONLY valid JSON with this shape:
 {
@@ -52,6 +52,52 @@ Return ONLY valid JSON with this shape:
 }
 Use at most 8 requests, 4 evidence quotations per request and 6 missing-information items per request. Keep quotations concise. If no actionable request exists, return an empty requests array and explain why in summary.
 `.trim();
+
+
+const GEMINI_RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    summary: { type: "string", description: "Concise overall assessment grounded in the supplied evidence." },
+    overall_next_move: { type: "string", description: "The single most useful practical next step for the freelancer." },
+    requests: {
+      type: "array",
+      maxItems: 8,
+      items: {
+        type: "object",
+        properties: {
+          request: { type: "string", description: "One distinct actionable client request or claim." },
+          classification: {
+            type: "string",
+            enum: ["Likely included", "Likely additional", "Scope conflict", "Clarify", "Conditional", "Client claim"],
+          },
+          confidence: { type: "number", minimum: 0, maximum: 1, description: "Confidence in the evidence-supported assessment." },
+          boundary_risk: { type: "string", enum: ["low", "medium", "high"] },
+          explanation: { type: "string", description: "Short auditable rationale explaining decisive evidence and uncertainty." },
+          next_move: { type: "string", description: "Practical next step for the freelancer." },
+          client_response: { type: "string", description: "Concise client-ready draft without invented prices, approvals or commitments." },
+          missing_information: { type: "array", maxItems: 6, items: { type: "string" } },
+          evidence: {
+            type: "array",
+            maxItems: 4,
+            items: {
+              type: "object",
+              properties: {
+                source: { type: "string", enum: ["agreement", "client_message"] },
+                quote: { type: "string", description: "Exact contiguous quotation copied from the named source." },
+              },
+              required: ["source", "quote"],
+            },
+          },
+        },
+        required: [
+          "request", "classification", "confidence", "boundary_risk", "explanation",
+          "next_move", "client_response", "missing_information", "evidence",
+        ],
+      },
+    },
+  },
+  required: ["summary", "overall_next_move", "requests"],
+};
 
 const JSON_HEADERS = {
   "content-type": "application/json; charset=utf-8",
@@ -270,6 +316,11 @@ async function callGemini(input: { agreement_text: string; client_message: strin
       model: AI_MODEL,
       input: JSON.stringify(input),
       system_instruction: SYSTEM_PROMPT,
+      response_format: {
+        type: "text",
+        mime_type: "application/json",
+        schema: GEMINI_RESPONSE_SCHEMA,
+      },
       store: false,
     }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

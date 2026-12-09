@@ -260,29 +260,35 @@ async function callOpenAI(input: { agreement_text: string; client_message: strin
 }
 
 async function callGemini(input: { agreement_text: string; client_message: string }): Promise<Record<string, unknown>> {
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(AI_MODEL)}:generateContent`;
-  const response = await fetch(endpoint, {
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
     headers: {
       "x-goog-api-key": AI_API_KEY,
       "content-type": "application/json",
     },
     body: JSON.stringify({
-      systemInstruction: { parts: [{ text: SYSTEM_PROMPT }] },
-      contents: [{ role: "user", parts: [{ text: JSON.stringify(input) }] }],
-      generationConfig: {
-        temperature: 0,
-        maxOutputTokens: 6_000,
-        responseMimeType: "application/json",
-      },
+      model: AI_MODEL,
+      input: JSON.stringify(input),
+      system_instruction: SYSTEM_PROMPT,
+      store: false,
     }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`model_provider_http_${response.status}`);
   const data = await response.json();
-  const content = data?.candidates?.[0]?.content?.parts
-    ?.map((part: { text?: string }) => part.text ?? "").join("");
-  if (typeof content !== "string" || !content) throw new Error("model_response_missing_content");
+  const outputText = typeof data?.output_text === "string" ? data.output_text : "";
+  const stepText = Array.isArray(data?.steps)
+    ? data.steps
+      .filter((step: { type?: string }) => step?.type === "model_output")
+      .flatMap((step: { content?: Array<{ type?: string; text?: string }> }) =>
+        Array.isArray(step.content) ? step.content : [])
+      .filter((part: { type?: string; text?: string }) =>
+        part?.type === "text" && typeof part.text === "string")
+      .map((part: { text: string }) => part.text)
+      .join("")
+    : "";
+  const content = outputText || stepText;
+  if (!content) throw new Error("model_response_missing_content");
   return parseJsonObject(content);
 }
 

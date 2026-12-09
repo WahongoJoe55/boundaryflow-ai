@@ -22,6 +22,17 @@ check('Usage is reserved before model execution',
   source.indexOf('reserve_analysis_usage') >= 0 && source.indexOf('reserve_analysis_usage') < source.indexOf('await callModel(input)'));
 check('Both OpenAI and Gemini are supported server-side',
   /api\.openai\.com\/v1\/chat\/completions/.test(source) && /generativelanguage\.googleapis\.com/.test(source));
+check('Gemini uses the Interactions API endpoint rather than legacy generateContent',
+  /generativelanguage\.googleapis\.com\/v1beta\/interactions/.test(source)
+  && !/models\/\$\{encodeURIComponent\(AI_MODEL\)\}:generateContent/.test(source));
+check('Gemini Interactions request uses the configured model, system instruction and input',
+  /model:\s*AI_MODEL/.test(source) && /system_instruction:\s*SYSTEM_PROMPT/.test(source)
+  && /input:\s*JSON\.stringify\(input\)/.test(source));
+check('Gemini Interactions requests disable server-side storage',
+  /store:\s*false/.test(source));
+check('Gemini Interactions response reads output_text and model_output text blocks',
+  /data\?\.output_text/.test(source) && /step\?\.type === "model_output"/.test(source)
+  && /part\?\.type === "text"/.test(source));
 check('Evidence quotations are validated against exact source text',
   /sourceText\.indexOf\(quote\)/.test(source) && /char|start/.test(source));
 check('Unsubstantiated included/additional decisions abstain to clarification',

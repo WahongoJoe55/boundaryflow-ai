@@ -28,6 +28,28 @@ check('Gemini uses the Interactions API endpoint rather than legacy generateCont
 check('Gemini Interactions request uses the configured model, system instruction and input',
   /model:\s*AI_MODEL/.test(source) && /system_instruction:\s*SYSTEM_PROMPT/.test(source)
   && /input:\s*JSON\.stringify\(input\)/.test(source));
+check('Gemini Interactions request enforces schema-constrained JSON output',
+  /response_format:\s*\{[\s\S]*?type:\s*"text"[\s\S]*?mime_type:\s*"application\/json"[\s\S]*?schema:\s*GEMINI_RESPONSE_SCHEMA/.test(source));
+check('Gemini response schema requires all top-level result fields',
+  /const GEMINI_RESPONSE_SCHEMA = \{[\s\S]*?required:\s*\["summary",\s*"overall_next_move",\s*"requests"\]/.test(source));
+check('Gemini response schema constrains every classification and risk enum',
+  /enum:\s*\["Likely included",\s*"Likely additional",\s*"Scope conflict",\s*"Clarify",\s*"Conditional",\s*"Client claim"\]/.test(source)
+  && /enum:\s*\["low",\s*"medium",\s*"high"\]/.test(source));
+check('Gemini response schema bounds confidence numerically',
+  /confidence:\s*\{\s*type:\s*"number",\s*minimum:\s*0,\s*maximum:\s*1/.test(source));
+check('Gemini response schema requires every request assessment field',
+  /"request",\s*"classification",\s*"confidence",\s*"boundary_risk",\s*"explanation",[\s\S]*?"next_move",\s*"client_response",\s*"missing_information",\s*"evidence"/.test(source));
+check('Gemini response schema constrains evidence source and requires exact quote field',
+  /source:\s*\{\s*type:\s*"string",\s*enum:\s*\["agreement",\s*"client_message"\]\s*\}/.test(source)
+  && /required:\s*\["source",\s*"quote"\]/.test(source));
+check('Prompt directs decisive evidence-backed assessments and targeted clarification',
+  source.includes('Do not be passive or hedge reflexively')
+  && source.includes('identify exactly what must be clarified and why')
+  && source.includes('The freelancer always makes the final decision.'));
+check('Application retains server-side request and nested-array caps',
+  /raw\.requests\.length > 8/.test(source)
+  && /row\.evidence\) \? row\.evidence\.slice\(0, 4\)/.test(source)
+  && /row\.missing_information\.slice\(0, 6\)/.test(source));
 check('Gemini Interactions requests disable server-side storage',
   /store:\s*false/.test(source));
 check('Gemini Interactions response reads output_text and model_output text blocks',

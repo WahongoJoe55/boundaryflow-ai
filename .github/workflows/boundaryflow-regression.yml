@@ -11,6 +11,7 @@ on:
   pull_request:
     branches:
       - main
+      - work/production-readiness-hardening-v1
 
 concurrency:
   group: boundaryflow-regression-${{ github.event.pull_request.number || github.ref }}

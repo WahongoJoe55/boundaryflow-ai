@@ -183,6 +183,41 @@ function parseJsonObject(value: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
+function safeFailureDiagnostics(error: unknown, stage: string): {
+  stage: string;
+  error_name: string;
+  error_code: string;
+} {
+  const name = error instanceof Error ? error.name : "UnknownError";
+  const message = error instanceof Error ? error.message : "";
+  const safeNames = new Set(["Error", "TypeError", "SyntaxError", "TimeoutError", "AbortError"]);
+  let code = "unclassified_error";
+  const providerStatus = message.match(/^model_provider_http_(\d{3})$/);
+  if (providerStatus) {
+    code = `provider_http_${providerStatus[1]}`;
+  } else if ([
+    "model_response_missing_content", "model_output_not_object",
+    "model_request_list_invalid", "model_request_invalid",
+    "model_duplicate_request", "model_classification_invalid",
+    "model_confidence_invalid", "model_risk_invalid",
+    "validated_result_too_large", "unsupported_model_provider",
+    "request_too_large",
+  ].includes(message)) {
+    code = message;
+  } else if (name === "TimeoutError" || name === "AbortError") {
+    code = "provider_request_timeout";
+  } else if (name === "SyntaxError") {
+    code = "model_response_invalid_json";
+  } else if (name === "TypeError") {
+    code = "network_or_runtime_type_error";
+  }
+  return {
+    stage,
+    error_name: safeNames.has(name) ? name : "UnknownError",
+    error_code: code,
+  };
+}
+
 const CLASSES = new Set([
   "Likely included", "Likely additional", "Scope conflict",
   "Clarify", "Conditional", "Client claim",
@@ -387,6 +422,7 @@ Deno.serve(async (request: Request) => {
 
   let usageEventId = "";
   let admin: ReturnType<typeof createClient> | null = null;
+  let failureStage = "request_processing";
   try {
     let rawBody: string;
     try { rawBody = await readBoundedBody(request, MAX_REQUEST_BYTES); }
@@ -401,8 +437,10 @@ Deno.serve(async (request: Request) => {
     catch { return reply({ error: "invalid_json" }, 400, origin); }
     const input = validateInput(parsedBody);
     if (!input) return reply({ error: "invalid_analysis_input" }, 400, origin);
+    failureStage = "request_fingerprint";
     const requestFingerprint = await fingerprintInput(input);
 
+    failureStage = "authentication";
     const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { Authorization: `Bearer ${bearer}` } },
@@ -410,6 +448,7 @@ Deno.serve(async (request: Request) => {
     const { data: authData, error: authError } = await authClient.auth.getUser();
     if (authError || !authData.user) return reply({ error: "invalid_session" }, 401, origin);
 
+    failureStage = "usage_reservation";
     admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -460,12 +499,16 @@ Deno.serve(async (request: Request) => {
       }, 409, origin);
     }
 
+    failureStage = "model_call";
     const rawResult = await callModel(input);
+    failureStage = "model_validation";
     const result = validateModelResult(rawResult, input);
+    failureStage = "result_size_validation";
     if (new TextEncoder().encode(JSON.stringify(result)).byteLength > MAX_RESULT_BYTES) {
       throw new Error("validated_result_too_large");
     }
 
+    failureStage = "usage_finalization";
     const storedPayload = { request_fingerprint: requestFingerprint, analysis: result };
     const { data: finalised, error: finaliseError } = await admin.rpc(
       "finalize_analysis_usage_result",
@@ -483,8 +526,9 @@ Deno.serve(async (request: Request) => {
     if (usageEventId && admin) await releaseReservation(admin, usageEventId);
     const message = error instanceof Error ? error.message : "unknown";
     if (message === "request_too_large") return reply({ error: message }, 413, origin);
-    const providerFailure = message.startsWith("model_provider_http_");
-    console.error("analysis_request_failed", providerFailure ? message : "validation_or_runtime_failure");
+    const providerFailure = /^model_provider_http_\d{3}$/.test(message);
+    const diagnostics = safeFailureDiagnostics(error, failureStage);
+    console.error("analysis_request_failed", JSON.stringify(diagnostics));
     return reply({
       error: providerFailure ? "model_provider_unavailable" : "analysis_unavailable",
     }, 503, origin);

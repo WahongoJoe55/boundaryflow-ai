@@ -204,3 +204,17 @@ check('AI failure diagnostics never log raw exception messages or request/model 
 const failed = checks.filter(x => x.result === 'FAIL');
 console.log(JSON.stringify({ suite: 'ai-analysis-endpoint-contract', total: checks.length, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2));
 if (failed.length) process.exitCode = 1;
+
+check('Provider transport failures are isolated without logging exception text',
+  /async function fetchProviderResponse\([\s\S]*?catch \{[\s\S]*?provider_request_transport_failed/.test(source)
+  && /provider_request_transport_failed/.test(source));
+check('Provider response body read failures and invalid JSON have distinct safe diagnostics',
+  /async function readProviderJson\([\s\S]*?provider_response_body_read_failed/.test(source)
+  && /provider_response_invalid_json/.test(source));
+check('OpenAI and Gemini both use guarded provider transport and response parsing',
+  (source.match(/fetchProviderResponse\(/g) || []).length === 3
+  && (source.match(/readProviderJson\(response\)/g) || []).length === 2
+  && !source.includes('await response.json()'));
+check('Provider diagnostics expose only allowlisted stage codes, never raw transport errors',
+  /"provider_request_transport_failed",\s*"provider_response_body_read_failed",\s*"provider_response_invalid_json"/.test(source)
+  && /console\.error\("analysis_request_failed", JSON\.stringify\(diagnostics\)\)/.test(source));

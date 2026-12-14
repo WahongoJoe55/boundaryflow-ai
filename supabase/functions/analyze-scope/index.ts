@@ -196,6 +196,8 @@ function safeFailureDiagnostics(error: unknown, stage: string): {
   if (providerStatus) {
     code = `provider_http_${providerStatus[1]}`;
   } else if ([
+    "provider_request_transport_failed", "provider_response_body_read_failed",
+    "provider_response_invalid_json",
     "model_response_missing_content", "model_output_not_object",
     "model_request_list_invalid", "model_request_invalid",
     "model_duplicate_request", "model_classification_invalid",
@@ -312,8 +314,36 @@ function validateModelResult(
   };
 }
 
+async function fetchProviderResponse(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    // Never persist runtime exception text: it may contain provider or request details.
+    throw new Error("provider_request_transport_failed");
+  }
+}
+
+async function readProviderJson(response: Response): Promise<Record<string, unknown>> {
+  let responseText: string;
+  try {
+    responseText = await response.text();
+  } catch {
+    throw new Error("provider_response_body_read_failed");
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(responseText);
+  } catch {
+    throw new Error("provider_response_invalid_json");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("provider_response_invalid_json");
+  }
+  return parsed as Record<string, unknown>;
+}
+
 async function callOpenAI(input: { agreement_text: string; client_message: string }): Promise<Record<string, unknown>> {
-  const response = await fetch("https://api.openai.com/v1/chat/completions", {
+  const response = await fetchProviderResponse("https://api.openai.com/v1/chat/completions", {
     method: "POST",
     headers: {
       "authorization": `Bearer ${AI_API_KEY}`,
@@ -332,14 +362,14 @@ async function callOpenAI(input: { agreement_text: string; client_message: strin
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`model_provider_http_${response.status}`);
-  const data = await response.json();
+  const data = await readProviderJson(response);
   const content = data?.choices?.[0]?.message?.content;
   if (typeof content !== "string") throw new Error("model_response_missing_content");
   return parseJsonObject(content);
 }
 
 async function callGemini(input: { agreement_text: string; client_message: string }): Promise<Record<string, unknown>> {
-  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/interactions", {
+  const response = await fetchProviderResponse("https://generativelanguage.googleapis.com/v1beta/interactions", {
     method: "POST",
     headers: {
       "x-goog-api-key": AI_API_KEY,
@@ -359,7 +389,7 @@ async function callGemini(input: { agreement_text: string; client_message: strin
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
   });
   if (!response.ok) throw new Error(`model_provider_http_${response.status}`);
-  const data = await response.json();
+  const data = await readProviderJson(response);
   const outputText = typeof data?.output_text === "string" ? data.output_text : "";
   const stepText = Array.isArray(data?.steps)
     ? data.steps

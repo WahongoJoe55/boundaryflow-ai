@@ -6,6 +6,7 @@ on:
     branches:
       - work/engine-regression-suite-v1
       - work/production-readiness-hardening-v1
+      - work/ai-diagnostics-release-v1
       - main
   pull_request:
     branches:

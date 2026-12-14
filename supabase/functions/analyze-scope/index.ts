@@ -192,7 +192,7 @@ function safeFailureDiagnostics(error: unknown, stage: string): {
   const message = error instanceof Error ? error.message : "";
   const safeNames = new Set(["Error", "TypeError", "SyntaxError", "TimeoutError", "AbortError"]);
   let code = "unclassified_error";
-  const providerStatus = message.match(/^model_provider_http_(\\d{3})$/);
+  const providerStatus = message.match(/^model_provider_http_(\d{3})$/);
   if (providerStatus) {
     code = `provider_http_${providerStatus[1]}`;
   } else if ([
@@ -526,7 +526,7 @@ Deno.serve(async (request: Request) => {
     if (usageEventId && admin) await releaseReservation(admin, usageEventId);
     const message = error instanceof Error ? error.message : "unknown";
     if (message === "request_too_large") return reply({ error: message }, 413, origin);
-    const providerFailure = /^model_provider_http_\\d{3}$/.test(message);
+    const providerFailure = /^model_provider_http_\d{3}$/.test(message);
     const diagnostics = safeFailureDiagnostics(error, failureStage);
     console.error("analysis_request_failed", JSON.stringify(diagnostics));
     return reply({

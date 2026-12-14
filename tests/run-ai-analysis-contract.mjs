@@ -187,6 +187,20 @@ const independentResults = [
 check('Mixed multi-request results are gated independently without cross-contamination',
   independentResults[0].classification === 'Likely included'
   && independentResults[1].classification === 'Clarify');
+check('AI failures log a controlled processing stage without raw exception text',
+  /let failureStage = "request_processing"/.test(source)
+  && /failureStage = "model_call"/.test(source)
+  && /failureStage = "model_validation"/.test(source)
+  && /safeFailureDiagnostics\(error, failureStage\)/.test(source));
+check('AI failure diagnostics use allowlisted error codes and safe error names',
+  /function safeFailureDiagnostics\(/.test(source)
+  && /safeNames = new Set\(\["Error", "TypeError", "SyntaxError", "TimeoutError", "AbortError"\]\)/.test(source)
+  && /unclassified_error/.test(source)
+  && /provider_http_/.test(source));
+check('AI failure diagnostics never log raw exception messages or request/model content',
+  /console\.error\("analysis_request_failed", JSON\.stringify\(diagnostics\)\)/.test(source)
+  && !/console\.error\("analysis_request_failed",\s*error/.test(source)
+  && !/console\.error\("analysis_request_failed",\s*message/.test(source));
 const failed = checks.filter(x => x.result === 'FAIL');
 console.log(JSON.stringify({ suite: 'ai-analysis-endpoint-contract', total: checks.length, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2));
 if (failed.length) process.exitCode = 1;

@@ -1,5 +1,5 @@
 import fs from 'node:fs';
-import { applyEvidencePolicy, normalizeRequestIdentity, isValidContentLengthHeader } from '../supabase/functions/analyze-scope/scope-evidence.mjs';
+import { applyEvidencePolicy, normalizeRequestIdentity, isValidContentLengthHeader, separateExplicitPageAndRevisionRequests } from '../supabase/functions/analyze-scope/scope-evidence.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -204,6 +204,35 @@ check('AI failure diagnostics never log raw exception messages or request/model 
 const failed = checks.filter(x => x.result === 'FAIL');
 console.log(JSON.stringify({ suite: 'ai-analysis-endpoint-contract', total: checks.length, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2));
 if (failed.length) process.exitCode = 1;
+
+
+const syntheticAgreement = "The website project includes five static pages and one contact form. The agreement includes one consolidated revision round. Additional pages require written approval.";
+const syntheticMessage = "Please add a sixth page and another revision round. We assumed both were included in the original agreement.";
+const separated = separateExplicitPageAndRevisionRequests([{
+  request: "Please add a sixth page and another revision round",
+  classification: "Clarify", confidence: 0.3, boundary_risk: "medium",
+  explanation: "Needs review.", next_move: "Clarify.",
+  client_response: "Please clarify.", missing_information: [],
+  evidence: [{ source: "client_message", quote: "Please add a sixth page and another revision round" }],
+}], { agreement_text: syntheticAgreement, client_message: syntheticMessage });
+check('Merged page and revision request is split into two independent decisions',
+  separated.length === 2
+  && separated.some((row) => /sixth.*page/i.test(row.request) && row.classification === 'Likely additional')
+  && separated.some((row) => /revision.*round/i.test(row.request) && row.classification === 'Conditional'));
+check('Additional page decision cites exact page limit and client request',
+  separated.some((row) => row.classification === 'Likely additional'
+    && row.evidence.some((item) => item.source === 'agreement' && item.quote === 'five static pages')
+    && row.evidence.some((item) => item.source === 'client_message' && item.quote === 'sixth page')));
+check('Further revision decision preserves uncertainty about prior usage',
+  separated.some((row) => row.classification === 'Conditional'
+    && row.missing_information.some((item) => /already been used/i.test(item))));
+check('Explicit scope-limit separation is wired into server-side result validation',
+  source.includes('separateExplicitPageAndRevisionRequests(requests, input)'));
+check('Explicit page/revision rule does not activate without both explicit agreement limits',
+  separateExplicitPageAndRevisionRequests([{ request: 'Add a sixth page and another revision round' }], {
+    agreement_text: 'The project includes pages and revisions.',
+    client_message: syntheticMessage,
+  }).length === 1);
 
 check('Provider transport failures are isolated without logging exception text',
   /async function fetchProviderResponse\([\s\S]*?catch \{[\s\S]*?provider_request_transport_failed/.test(source)

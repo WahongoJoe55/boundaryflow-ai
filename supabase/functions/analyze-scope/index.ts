@@ -3,7 +3,7 @@
 // Provider credentials are Edge Function secrets; never expose them to the browser.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { applyEvidencePolicy, normalizeRequestIdentity, isValidContentLengthHeader } from "./scope-evidence.mjs";
+import { applyEvidencePolicy, normalizeRequestIdentity, isValidContentLengthHeader, separateExplicitPageAndRevisionRequests } from "./scope-evidence.mjs";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SUPABASE_ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY") ?? "";
@@ -306,10 +306,11 @@ function validateModelResult(
     };
   });
 
+  const independentlyAssessedRequests = separateExplicitPageAndRevisionRequests(requests, input);
   return {
     summary: shortText(raw.summary, 1_500),
     overall_next_move: shortText(raw.overall_next_move, 800),
-    requests,
+    requests: independentlyAssessedRequests,
     engine: { prompt_version: PROMPT_VERSION, provider: AI_PROVIDER, model: AI_MODEL },
   };
 }

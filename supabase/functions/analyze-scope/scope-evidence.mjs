@@ -56,9 +56,10 @@ export function separateExplicitPageAndRevisionRequests(rows, input) {
   const message = input.client_message;
   const pageLimit = agreement.match(/\\b(?:five|5)\\s+(?:static\\s+)?pages?\\b/i);
   const revisionLimit = agreement.match(/\\b(?:one|1)\\s+(?:consolidated\\s+)?revision\\s+round\\b/i);
+  const writtenApprovalRule = agreement.match(/[^.\\n]*\\badditional\\s+pages?\\s+require\\s+written\\s+approval\\b[^.\\n]*[.]?/i);
   const pageAsk = message.match(/\\b(?:add|include|create|build|make)\\s+(?:a\\s+)?(?:sixth|additional|extra)\\s+(?:static\\s+)?page\\b|\\b(?:sixth|additional|extra)\\s+(?:static\\s+)?page\\b/i);
   const revisionAsk = message.match(/\\b(?:another|an additional|one more|an extra)\\s+(?:consolidated\\s+)?revision\\s+round\\b/i);
-  if (!pageLimit || !revisionLimit || !pageAsk || !revisionAsk) return rows;
+  if (!pageLimit || !revisionLimit || !pageAsk || !revisionAsk || !writtenApprovalRule) return rows;
 
   const pageQuote = pageAsk[0];
   const revisionQuote = revisionAsk[0];

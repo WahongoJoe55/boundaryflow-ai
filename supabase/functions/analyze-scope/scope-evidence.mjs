@@ -93,12 +93,11 @@ export function separateExplicitPageAndRevisionRequests(rows, input) {
     evidence: revisionEvidence,
   };
 
-  const mergedPattern = /page/i.test(rows.map((row) => String(row?.request ?? "")).join(" "))
-    && /revision/i.test(rows.map((row) => String(row?.request ?? "")).join(" "));
-  if (!mergedPattern) return rows;
   const remaining = rows.filter((row) => {
     const request = String(row?.request ?? "");
-    return !(/page/i.test(request) && /revision/i.test(request));
+    const isPageRequest = /\\b(?:sixth|additional|extra)\\s+(?:static\\s+)?page\\b/i.test(request);
+    const isRevisionRequest = /\\b(?:another|additional|one more|extra)\\s+(?:consolidated\\s+)?revision\\s+round\\b/i.test(request);
+    return !isPageRequest && !isRevisionRequest;
   });
   return [...remaining, pageRow, revisionRow].slice(0, 8);
 }

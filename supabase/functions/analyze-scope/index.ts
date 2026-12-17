@@ -183,15 +183,41 @@ function parseJsonObject(value: string): Record<string, unknown> {
   return parsed as Record<string, unknown>;
 }
 
+function safeTransportCause(error: unknown): string {
+  let current: unknown = error;
+  for (let depth = 0; depth < 4 && current; depth++) {
+    if (current instanceof Error) {
+      const message = current.message.toLowerCase();
+      if (current.name === "TimeoutError" || current.name === "AbortError" || /timed? ?out|timeout/.test(message)) {
+        return "timeout";
+      }
+      if (/dns|name or service not known|getaddrinfo|failed to lookup|could not resolve/.test(message)) {
+        return "dns_resolution";
+      }
+      if (/certificate|tls|ssl|handshake/.test(message)) return "tls_handshake";
+      if (/connection refused|connection reset|broken pipe|connect error|connection closed/.test(message)) {
+        return "connection";
+      }
+      if (/permission denied|operation not permitted/.test(message)) return "network_permission";
+      current = current.cause;
+    } else {
+      break;
+    }
+  }
+  return "unclassified_transport";
+}
+
 function safeFailureDiagnostics(error: unknown, stage: string): {
   stage: string;
   error_name: string;
   error_code: string;
+  transport_cause?: string;
 } {
   const name = error instanceof Error ? error.name : "UnknownError";
   const message = error instanceof Error ? error.message : "";
   const safeNames = new Set(["Error", "TypeError", "SyntaxError", "TimeoutError", "AbortError"]);
   let code = "unclassified_error";
+  let transportCause: string | undefined;
   const providerStatus = message.match(/^model_provider_http_(\d{3})$/);
   if (providerStatus) {
     code = `provider_http_${providerStatus[1]}`;
@@ -213,10 +239,20 @@ function safeFailureDiagnostics(error: unknown, stage: string): {
   } else if (name === "TypeError") {
     code = "network_or_runtime_type_error";
   }
+  if (message === "provider_request_transport_failed" && error instanceof Error) {
+    const cause = error.cause;
+    transportCause = cause instanceof Error
+      ? cause.message
+      : "unclassified_transport";
+    if (!["timeout", "dns_resolution", "tls_handshake", "connection", "network_permission", "unclassified_transport"].includes(transportCause)) {
+      transportCause = "unclassified_transport";
+    }
+  }
   return {
     stage,
     error_name: safeNames.has(name) ? name : "UnknownError",
     error_code: code,
+    ...(transportCause ? { transport_cause: transportCause } : {}),
   };
 }
 
@@ -318,9 +354,11 @@ function validateModelResult(
 async function fetchProviderResponse(url: string, init: RequestInit): Promise<Response> {
   try {
     return await fetch(url, init);
-  } catch {
-    // Never persist runtime exception text: it may contain provider or request details.
-    throw new Error("provider_request_transport_failed");
+  } catch (error) {
+    // Keep raw runtime/provider details out of logs. Preserve only a safe cause category.
+    throw new Error("provider_request_transport_failed", {
+      cause: new Error(safeTransportCause(error)),
+    });
   }
 }
 

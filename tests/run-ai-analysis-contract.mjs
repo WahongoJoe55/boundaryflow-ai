@@ -232,9 +232,11 @@ check('Explicit page/revision rule does not activate without both explicit agree
     client_message: syntheticMessage,
   }).length === 1);
 
-check('Provider transport failures are isolated without logging exception text',
-  /async function fetchProviderResponse\([\s\S]*?catch \{[\s\S]*?provider_request_transport_failed/.test(source)
-  && /provider_request_transport_failed/.test(source));
+check('Provider transport failures are isolated with allowlisted cause categories and no raw exception logging',
+  /async function fetchProviderResponse\([\s\S]*?catch \(error\)[\s\S]*?safeTransportCause\(error\)[\s\S]*?provider_request_transport_failed/.test(source)
+  && /function safeTransportCause\(error: unknown\)/.test(source)
+  && /provider_request_transport_failed/.test(source)
+  && !/console\\.error\\([^\\n]*error\\.message/.test(source));
 check('Provider response body read failures and invalid JSON have distinct safe diagnostics',
   /async function readProviderJson\([\s\S]*?provider_response_body_read_failed/.test(source)
   && /provider_response_invalid_json/.test(source));

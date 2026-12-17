@@ -74,7 +74,7 @@ const GEMINI_RESPONSE_SCHEMA = {
           explanation: { type: "string", description: "Short auditable rationale explaining decisive evidence and uncertainty." },
           next_move: { type: "string", description: "Practical next step for the freelancer." },
           client_response: { type: "string", description: "Concise client-ready draft without invented prices, approvals or commitments." },
-          missing_information: { type: "array", maxItems: 6, items: { type: "string" } },
+          missing_information: { type: "array", items: { type: "string" } },
           evidence: {
             type: "array",
             items: {

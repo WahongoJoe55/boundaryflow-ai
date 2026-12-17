@@ -201,9 +201,7 @@ check('AI failure diagnostics never log raw exception messages or request/model 
   /console\.error\("analysis_request_failed", JSON\.stringify\(diagnostics\)\)/.test(source)
   && !/console\.error\("analysis_request_failed",\s*error/.test(source)
   && !/console\.error\("analysis_request_failed",\s*message/.test(source));
-const failed = checks.filter(x => x.result === 'FAIL');
-console.log(JSON.stringify({ suite: 'ai-analysis-endpoint-contract', total: checks.length, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2));
-if (failed.length) process.exitCode = 1;
+
 
 
 const syntheticAgreement = "The website project includes five static pages and one contact form. The agreement includes one consolidated revision round. Additional pages require written approval.";
@@ -247,3 +245,7 @@ check('OpenAI and Gemini both use guarded provider transport and response parsin
 check('Provider diagnostics expose only allowlisted stage codes, never raw transport errors',
   /"provider_request_transport_failed",\s*"provider_response_body_read_failed",\s*"provider_response_invalid_json"/.test(source)
   && /console\.error\("analysis_request_failed", JSON\.stringify\(diagnostics\)\)/.test(source));
+
+const failed = checks.filter(x => x.result === 'FAIL');
+console.log(JSON.stringify({ suite: 'ai-analysis-endpoint-contract', total: checks.length, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2));
+if (failed.length) process.exitCode = 1;

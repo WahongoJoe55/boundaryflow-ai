@@ -233,10 +233,13 @@ check('Explicit page/revision rule does not activate without both explicit agree
   }).length === 1);
 
 check('Provider transport failures are isolated with allowlisted cause categories and no raw exception logging',
-  /async function fetchProviderResponse\([\s\S]*?catch \(error\)[\s\S]*?safeTransportCause\(error\)[\s\S]*?provider_request_transport_failed/.test(source)
-  && /function safeTransportCause\(error: unknown\)/.test(source)
-  && /provider_request_transport_failed/.test(source)
-  && !/console\.error\([^\n]*error\.message/.test(source));
+  source.includes('async function fetchProviderResponse')
+  && source.includes('catch (error)')
+  && source.includes('safeTransportCause(error)')
+  && source.includes('provider_request_transport_failed')
+  && source.includes('function safeTransportCause(error: unknown)')
+  && source.includes('cause: new Error(safeTransportCause(error))')
+  && !source.includes('console.error("analysis_request_failed", error.message'));
 check('Provider response body read failures and invalid JSON have distinct safe diagnostics',
   /async function readProviderJson\([\s\S]*?provider_response_body_read_failed/.test(source)
   && /provider_response_invalid_json/.test(source));

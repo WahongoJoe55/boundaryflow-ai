@@ -185,24 +185,34 @@ function parseJsonObject(value: string): Record<string, unknown> {
 
 function safeTransportCause(error: unknown): string {
   let current: unknown = error;
-  for (let depth = 0; depth < 4 && current; depth++) {
-    if (current instanceof Error) {
-      const message = current.message.toLowerCase();
-      if (current.name === "TimeoutError" || current.name === "AbortError" || /timed? ?out|timeout/.test(message)) {
-        return "timeout";
-      }
-      if (/dns|name or service not known|getaddrinfo|failed to lookup|could not resolve/.test(message)) {
-        return "dns_resolution";
-      }
-      if (/certificate|tls|ssl|handshake/.test(message)) return "tls_handshake";
-      if (/connection refused|connection reset|broken pipe|connect error|connection closed/.test(message)) {
-        return "connection";
-      }
-      if (/permission denied|operation not permitted/.test(message)) return "network_permission";
-      current = current.cause;
-    } else {
-      break;
+  for (let depth = 0; depth < 6 && current; depth++) {
+    if (typeof current !== "object") break;
+    const record = current as Record<string, unknown>;
+    const name = current instanceof Error
+      ? current.name.toLowerCase()
+      : typeof record.name === "string" ? record.name.toLowerCase() : "";
+    const message = current instanceof Error
+      ? current.message.toLowerCase()
+      : typeof record.message === "string" ? record.message.toLowerCase() : "";
+    const code = [record.code, record.errno, record.causeCode]
+      .filter((value) => typeof value === "string" || typeof value === "number")
+      .join(" ").toLowerCase();
+    const detail = `${name} ${message} ${code}`;
+
+    if (/timeout|timed.?out|deadline_exceeded|etimedout/.test(detail)
+        || name === "aborterror" || name === "timeouterror") return "timeout";
+    if (/enotfound|eai_again|dns|name or service not known|getaddrinfo|failed to lookup|could not resolve/.test(detail)) {
+      return "dns_resolution";
     }
+    if (/certificate|cert_|tls|ssl|handshake|unknown issuer/.test(detail)) return "tls_handshake";
+    if (/econnrefused|econnreset|ehostunreach|enetunreach|epipe|connection refused|connection reset|broken pipe|connect error|connection closed/.test(detail)) {
+      return "connection";
+    }
+    if (/eacces|eperm|permission denied|operation not permitted/.test(detail)) return "network_permission";
+    if (/proxy|tunnel connection|http proxy/.test(detail)) return "proxy";
+    if (/fetch failed|error sending request/.test(detail)) return "fetch_failed";
+
+    current = record.cause;
   }
   return "unclassified_transport";
 }
@@ -244,7 +254,7 @@ function safeFailureDiagnostics(error: unknown, stage: string): {
     transportCause = cause instanceof Error
       ? cause.message
       : "unclassified_transport";
-    if (!["timeout", "dns_resolution", "tls_handshake", "connection", "network_permission", "unclassified_transport"].includes(transportCause)) {
+    if (!["timeout", "dns_resolution", "tls_handshake", "connection", "network_permission", "proxy", "fetch_failed", "unclassified_transport"].includes(transportCause)) {
       transportCause = "unclassified_transport";
     }
   }

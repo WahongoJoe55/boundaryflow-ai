@@ -610,6 +610,7 @@ Deno.serve(async (request: Request) => {
     console.error("analysis_request_failed", JSON.stringify(diagnostics));
     return reply({
       error: providerFailure ? "model_provider_unavailable" : "analysis_unavailable",
+      diagnostics,
     }, 503, origin);
   }
 });

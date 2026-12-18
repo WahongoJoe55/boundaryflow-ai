@@ -18,7 +18,7 @@ const ALLOWED_ORIGINS = new Set(
 const PROMPT_VERSION = "boundaryflow-scope-reasoner-v1";
 const MAX_REQUEST_BYTES = 80_000;
 const MAX_RESULT_BYTES = 65_536;
-const REQUEST_TIMEOUT_MS = 45_000;
+const REQUEST_TIMEOUT_MS = 90_000;
 
 const SYSTEM_PROMPT = `
 You are the evidence-grounded reasoning component of BoundaryFlow AI, a freelancer scope decision-support system.
@@ -464,8 +464,7 @@ async function callGemini(input: { agreement_text: string; client_message: strin
         mime_type: "application/json",
         schema: GEMINI_RESPONSE_SCHEMA,
       },
-      // Scope classification needs deliberate reasoning, but not the model's
-      // deepest reasoning mode. Medium balances quality and response latency.
+      // Use low reasoning effort to reduce latency while preserving scope assessment quality.
       generation_config: { thinking_level: "low" },
       store: false,
     }),

@@ -466,7 +466,7 @@ async function callGemini(input: { agreement_text: string; client_message: strin
       },
       // Scope classification needs deliberate reasoning, but not the model's
       // deepest reasoning mode. Medium balances quality and response latency.
-      generation_config: { thinking_level: "medium" },
+      generation_config: { thinking_level: "low" },
       store: false,
     }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

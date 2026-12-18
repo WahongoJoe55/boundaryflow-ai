@@ -382,12 +382,25 @@ function validateModelResult(
 }
 
 async function fetchProviderResponse(url: string, init: RequestInit): Promise<Response> {
-  try {
-    return await fetch(url, init);
-  } catch (error) {
-    // Preserve the original runtime cause for safe, bounded diagnostics at the request boundary.
-    throw new Error("provider_request_transport_failed", { cause: error });
+  // Gemini can return transient 503 overload responses. Retry only that status,
+  // with a small bounded delay; do not retry quota/auth/validation failures.
+  const retryDelaysMs = [500, 1_200];
+  for (let attempt = 0; attempt <= retryDelaysMs.length; attempt++) {
+    let response: Response;
+    try {
+      response = await fetch(url, init);
+    } catch (error) {
+      // Preserve the original runtime cause for safe, bounded diagnostics at the request boundary.
+      throw new Error("provider_request_transport_failed", { cause: error });
+    }
+    if (response.status !== 503 || attempt === retryDelaysMs.length) return response;
+    const retryAfter = Number(response.headers.get("retry-after"));
+    const delayMs = Number.isFinite(retryAfter) && retryAfter > 0
+      ? Math.min(2_000, retryAfter * 1_000)
+      : retryDelaysMs[attempt];
+    await new Promise((resolve) => setTimeout(resolve, delayMs));
   }
+  throw new Error("provider_request_retry_exhausted");
 }
 
 async function readProviderJson(response: Response): Promise<Record<string, unknown>> {

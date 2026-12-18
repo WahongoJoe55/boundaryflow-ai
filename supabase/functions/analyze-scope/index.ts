@@ -535,6 +535,14 @@ Deno.serve(async (request: Request) => {
   let usageEventId = "";
   let admin: ReturnType<typeof createClient> | null = null;
   let failureStage = "request_processing";
+  const requestStartedAt = performance.now();
+  let stageStartedAt = requestStartedAt;
+  const stageTimingsMs: Record<string, number> = {};
+  const advanceStage = (nextStage: string) => {
+    stageTimingsMs[failureStage] = Math.round(performance.now() - stageStartedAt);
+    failureStage = nextStage;
+    stageStartedAt = performance.now();
+  };
   try {
     let rawBody: string;
     try { rawBody = await readBoundedBody(request, MAX_REQUEST_BYTES); }
@@ -549,10 +557,10 @@ Deno.serve(async (request: Request) => {
     catch { return reply({ error: "invalid_json" }, 400, origin); }
     const input = validateInput(parsedBody);
     if (!input) return reply({ error: "invalid_analysis_input" }, 400, origin);
-    failureStage = "request_fingerprint";
+    advanceStage("request_fingerprint");
     const requestFingerprint = await fingerprintInput(input);
 
-    failureStage = "authentication";
+    advanceStage("authentication");
     const authClient = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
       global: { headers: { Authorization: `Bearer ${bearer}` } },
@@ -560,7 +568,7 @@ Deno.serve(async (request: Request) => {
     const { data: authData, error: authError } = await authClient.auth.getUser();
     if (authError || !authData.user) return reply({ error: "invalid_session" }, 401, origin);
 
-    failureStage = "usage_reservation";
+    advanceStage("usage_reservation");
     admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
@@ -611,16 +619,16 @@ Deno.serve(async (request: Request) => {
       }, 409, origin);
     }
 
-    failureStage = "model_call";
+    advanceStage("model_call");
     const rawResult = await callModel(input);
-    failureStage = "model_validation";
+    advanceStage("model_validation");
     const result = validateModelResult(rawResult, input);
-    failureStage = "result_size_validation";
+    advanceStage("result_size_validation");
     if (new TextEncoder().encode(JSON.stringify(result)).byteLength > MAX_RESULT_BYTES) {
       throw new Error("validated_result_too_large");
     }
 
-    failureStage = "usage_finalization";
+    advanceStage("usage_finalization");
     const storedPayload = { request_fingerprint: requestFingerprint, analysis: result };
     const { data: finalised, error: finaliseError } = await admin.rpc(
       "finalize_analysis_usage_result",
@@ -633,14 +641,31 @@ Deno.serve(async (request: Request) => {
       return reply({ error: "analysis_finalization_unavailable" }, 503, origin);
     }
     usageEventId = "";
+    advanceStage("completed");
+    console.info("analysis_stage_timings", JSON.stringify({
+      outcome: "success",
+      total_ms: Math.round(performance.now() - requestStartedAt),
+      stages_ms: stageTimingsMs,
+      provider: AI_PROVIDER,
+      model: AI_MODEL,
+    }));
     return reply(result, 200, origin);
   } catch (error) {
+    stageTimingsMs[failureStage] = Math.round(performance.now() - stageStartedAt);
     if (usageEventId && admin) await releaseReservation(admin, usageEventId);
     const message = error instanceof Error ? error.message : "unknown";
     if (message === "request_too_large") return reply({ error: message }, 413, origin);
     const providerFailure = /^model_provider_http_\d{3}$/.test(message);
     const diagnostics = safeFailureDiagnostics(error, failureStage);
     console.error("analysis_request_failed", JSON.stringify(diagnostics));
+    console.info("analysis_stage_timings", JSON.stringify({
+      outcome: "failure",
+      total_ms: Math.round(performance.now() - requestStartedAt),
+      failed_stage: failureStage,
+      stages_ms: stageTimingsMs,
+      provider: AI_PROVIDER,
+      model: AI_MODEL,
+    }));
     return reply({
       error: providerFailure ? "model_provider_unavailable" : "analysis_unavailable",
       diagnostics,

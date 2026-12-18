@@ -464,6 +464,9 @@ async function callGemini(input: { agreement_text: string; client_message: strin
         mime_type: "application/json",
         schema: GEMINI_RESPONSE_SCHEMA,
       },
+      // Scope classification needs deliberate reasoning, but not the model's
+      // deepest reasoning mode. Medium balances quality and response latency.
+      generation_config: { thinking_level: "medium" },
       store: false,
     }),
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),

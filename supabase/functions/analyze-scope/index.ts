@@ -217,11 +217,30 @@ function safeTransportCause(error: unknown): string {
   return "unclassified_transport";
 }
 
+function safeTransportHint(error: unknown): { name: string; message: string } {
+  let current: unknown = error;
+  for (let depth = 0; depth < 6 && current; depth++) {
+    if (typeof current !== "object") break;
+    const record = current as Record<string, unknown>;
+    const name = current instanceof Error ? current.name : typeof record.name === "string" ? record.name : "UnknownError";
+    const rawMessage = current instanceof Error ? current.message : typeof record.message === "string" ? record.message : "";
+    const message = rawMessage
+      .replace(/https?:\/\/[^\s)]+/gi, "[url]")
+      .replace(/(?:key|token|authorization|password)\s*[:=]\s*[^\s,;]+/gi, "$1=[redacted]")
+      .slice(0, 180);
+    if (message || name !== "UnknownError") return { name: name.slice(0, 60), message };
+    current = record.cause;
+  }
+  return { name: "UnknownError", message: "" };
+}
+
 function safeFailureDiagnostics(error: unknown, stage: string): {
   stage: string;
   error_name: string;
   error_code: string;
   transport_cause?: string;
+  transport_error_name?: string;
+  transport_error_hint?: string;
 } {
   const name = error instanceof Error ? error.name : "UnknownError";
   const message = error instanceof Error ? error.message : "";
@@ -249,20 +268,21 @@ function safeFailureDiagnostics(error: unknown, stage: string): {
   } else if (name === "TypeError") {
     code = "network_or_runtime_type_error";
   }
+  let transportHint: { name: string; message: string } | undefined;
   if (message === "provider_request_transport_failed" && error instanceof Error) {
     const cause = error.cause;
-    transportCause = cause instanceof Error
-      ? cause.message
-      : "unclassified_transport";
-    if (!["timeout", "dns_resolution", "tls_handshake", "connection", "network_permission", "proxy", "fetch_failed", "unclassified_transport"].includes(transportCause)) {
-      transportCause = "unclassified_transport";
-    }
+    transportCause = safeTransportCause(cause);
+    transportHint = safeTransportHint(cause);
   }
   return {
     stage,
     error_name: safeNames.has(name) ? name : "UnknownError",
     error_code: code,
     ...(transportCause ? { transport_cause: transportCause } : {}),
+    ...(transportHint ? {
+      transport_error_name: transportHint.name,
+      transport_error_hint: transportHint.message,
+    } : {}),
   };
 }
 
@@ -365,10 +385,8 @@ async function fetchProviderResponse(url: string, init: RequestInit): Promise<Re
   try {
     return await fetch(url, init);
   } catch (error) {
-    // Keep raw runtime/provider details out of logs. Preserve only a safe cause category.
-    throw new Error("provider_request_transport_failed", {
-      cause: new Error(safeTransportCause(error)),
-    });
+    // Preserve the original runtime cause for safe, bounded diagnostics at the request boundary.
+    throw new Error("provider_request_transport_failed", { cause: error });
   }
 }
 

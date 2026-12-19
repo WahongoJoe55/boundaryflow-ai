@@ -84,8 +84,8 @@ CREATE INDEX IF NOT EXISTS billing_webhook_events_payment_idx
 -- has no browser policies and contains identifiers/statuses, not payment secrets.
 CREATE TABLE IF NOT EXISTS public.billing_subscription_transitions (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
-  subscription_id uuid NOT NULL REFERENCES public.billing_subscriptions(id) ON DELETE RESTRICT,
+  user_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
+  subscription_id uuid REFERENCES public.billing_subscriptions(id) ON DELETE SET NULL,
   payment_id uuid REFERENCES public.billing_payments(id) ON DELETE SET NULL,
   webhook_event_id uuid REFERENCES public.billing_webhook_events(id) ON DELETE SET NULL,
   provider text NOT NULL CHECK (provider IN ('mpesa', 'paypal', 'manual')),

@@ -21,13 +21,13 @@ check('Checkout snapshot captures versioned plan and exact billing cycle',
 check('Legacy payment rows remain compatible through nullable snapshot columns',
   has(/ADD COLUMN IF NOT EXISTS plan_key text/i) && has(/plan_key IS NULL AND plan_version IS NULL/i));
 check('Populated checkout snapshots require a non-null plan version',
-  has(/plan_key IS NOT NULL[\\s\\S]*?plan_version IS NOT NULL AND plan_version > 0/i));
+  has(/plan_key IS NOT NULL[\s\S]*?plan_version IS NOT NULL AND plan_version > 0/i));
 check('Populated checkout snapshots require non-null interval and cycle key',
-  has(/billing_interval IS NOT NULL[\\s\\S]*?billing_interval IN \\('month', 'year'\\)[\\s\\S]*?billing_cycle_key IS NOT NULL/i));
+  has(/billing_interval IS NOT NULL[\s\S]*?billing_interval IN \('month', 'year'\)[\s\S]*?billing_cycle_key IS NOT NULL/i));
 check('Checkout cycle key cannot be blank or whitespace',
-  has(/length\\(btrim\\(billing_cycle_key\\)\\) > 0/i));
+  has(/length\(btrim\(billing_cycle_key\)\) > 0/i));
 check('Populated checkout snapshots require both billing period boundaries',
-  has(/billing_period_start IS NOT NULL[\\s\\S]*?billing_period_end IS NOT NULL[\\s\\S]*?billing_period_end > billing_period_start/i));
+  has(/billing_period_start IS NOT NULL[\s\S]*?billing_period_end IS NOT NULL[\s\S]*?billing_period_end > billing_period_start/i));
 check('A subscription cannot have two payments for the same cycle',
   has(/UNIQUE INDEX IF NOT EXISTS billing_payments_subscription_cycle_uidx[\s\S]*billing_cycle_key/i));
 check('Webhook evidence stores normalized verification facts, not raw payloads',

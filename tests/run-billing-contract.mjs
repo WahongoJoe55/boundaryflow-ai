@@ -116,25 +116,25 @@ check('Idempotent result retrieval is restricted to service role',
 
 
 check('Trial plan grants all features with a 100-analysis monthly allowance',
-  has(trialEnrollment,/'analysis_limit_monthly', 100[\\s\\S]*?'all_features', true[\\s\\S]*?'trial_days', 30/i));
+  has(trialEnrollment,/'analysis_limit_monthly', 100[\s\S]*?'all_features', true[\s\S]*?'trial_days', 30/i));
 check('Trial plan is zero-cost and non-recurring',
-  has(trialEnrollment,/'free_trial', 1, '30-day free trial', 'USD', 0,[\\s\\S]*?'none'/i));
+  has(trialEnrollment,/'free_trial', 1, '30-day free trial', 'USD', 0,[\s\S]*?'none'/i));
 check('Trial grant is unique per Auth user',
-  has(trialEnrollment,/CREATE TABLE IF NOT EXISTS public\\.trial_grants[\\s\\S]*?user_id uuid PRIMARY KEY REFERENCES auth\\.users\\(id\\)/i));
+  has(trialEnrollment,/CREATE TABLE IF NOT EXISTS public\.trial_grants[\s\S]*?user_id uuid PRIMARY KEY REFERENCES auth\.users\(id\)/i));
 check('Trial grant records are inaccessible to browser roles',
-  has(trialEnrollment,/ALTER TABLE public\\.trial_grants ENABLE ROW LEVEL SECURITY[\\s\\S]*REVOKE ALL ON public\\.trial_grants FROM PUBLIC, anon, authenticated/i));
+  has(trialEnrollment,/ALTER TABLE public\.trial_grants ENABLE ROW LEVEL SECURITY[\s\S]*REVOKE ALL ON public\.trial_grants FROM PUBLIC, anon, authenticated/i));
 check('New Auth users are automatically enrolled by a database trigger',
-  has(trialEnrollment,/CREATE TRIGGER boundaryflow_new_user_free_trial[\\s\\S]*AFTER INSERT ON auth\\.users[\\s\\S]*EXECUTE FUNCTION public\\.enroll_new_user_free_trial/i));
+  has(trialEnrollment,/CREATE TRIGGER boundaryflow_new_user_free_trial[\s\S]*AFTER INSERT ON auth\.users[\s\S]*EXECUTE FUNCTION public\.enroll_new_user_free_trial/i));
 check('Trial duration is calculated by the database as 30 days',
-  has(trialEnrollment,/v_ends_at timestamptz := v_started_at \\+ interval '30 days'/i));
+  has(trialEnrollment,/v_ends_at timestamptz := v_started_at \+ interval '30 days'/i));
 check('Trial enrollment creates a private billing customer and trial subscription',
-  has(trialEnrollment,/INSERT INTO public\\.billing_customers[\\s\\S]*INSERT INTO public\\.billing_subscriptions[\\s\\S]*'trialing'/i));
+  has(trialEnrollment,/INSERT INTO public\.billing_customers[\s\S]*INSERT INTO public\.billing_subscriptions[\s\S]*'trialing'/i));
 check('Trial enrollment is protected by a per-user one-time grant',
-  has(trialEnrollment,/IF EXISTS \\(SELECT 1 FROM public\\.trial_grants WHERE user_id = NEW\\.id\\)/i));
+  has(trialEnrollment,/IF EXISTS \(SELECT 1 FROM public\.trial_grants WHERE user_id = NEW\.id\)/i));
 check('Entitlement endpoint returns a server-calculated trial expiry countdown',
-  has(entitlement,/days_remaining:[\\s\\S]*Math\\.ceil/i));
+  has(entitlement,/days_remaining:[\s\S]*Math\.ceil/i));
 check('Expired trial retains saved-work access and blocks new analysis',
-  has(entitlement,/entitlement_status: "trial_expired"[\\s\\S]*saved_work_access: true[\\s\\S]*new_analysis_allowed: false/i));
+  has(entitlement,/entitlement_status: "trial_expired"[\s\S]*saved_work_access: true[\s\S]*new_analysis_allowed: false/i));
 
 const failed = checks.filter(x => x.result === 'FAIL');
 console.log(JSON.stringify({ suite: 'billing-schema-contract', total: checks.length, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2));

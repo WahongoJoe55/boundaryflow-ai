@@ -9,7 +9,7 @@ INSERT INTO public.plan_catalog (
   'free_trial', 1, '30-day free trial', 'USD', 0,
   'none',
   jsonb_build_object(
-    'analysis_limit_monthly', 20,
+    'analysis_limit_monthly', 100,
     'all_features', true,
     'trial_days', 30
   ),

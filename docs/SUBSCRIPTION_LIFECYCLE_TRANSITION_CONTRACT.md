@@ -132,7 +132,7 @@ Record a durable transition/audit row with:
 
 Do not store card number, CVV, PIN, raw secrets, access tokens, or unnecessary full provider payloads. Store only the minimum redacted provider evidence needed for reconciliation and support.
 
-**Retention decision still required:** the current foundation migration uses `ON DELETE CASCADE` from the audit ledger to `auth.users`, so deleting an auth account also deletes that user's transition rows. This is not a durable audit-retention policy. Before implementing account deletion or applying the lifecycle migration, explicitly choose whether account deletion should be blocked, audit rows should be anonymized/preserved, or audit history should be deleted under a documented retention policy.
+**Approved retention approach:** preserve billing transition audit rows when an account is deleted, for accountability and reconciliation. The audit ledger's `user_id` and `subscription_id` references therefore use `ON DELETE SET NULL`, not cascading deletion or a restrictive foreign key. Deleting an auth account cascades through the operational billing records, while the audit row remains with its status, reason, provider references, period boundaries, idempotency key and timestamps; direct user/subscription identifiers are nulled. Payment and webhook references are also nullable and use `ON DELETE SET NULL`. This is pseudonymization, not a guarantee of full anonymization: provider references and other retained fields must be minimized and reviewed for indirect identification. A formal retention period, access controls, and any legally required deletion exceptions must be approved before production launch; this migration does not authorize indefinite retention.
 
 ## 9. Test matrix required before staging migration
 

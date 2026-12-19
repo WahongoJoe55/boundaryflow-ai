@@ -60,3 +60,59 @@
 - Final Terms, Privacy Notice, cancellation/refund terms, and operator details remain pre-launch requirements.
 
 **Release gate:** begin provider-specific implementation only after the merchant's eligibility, accepted payment methods, settlement configuration, and integration requirements are confirmed in writing.
+
+## Subscription lifecycle design (provider-neutral; not yet implemented)
+
+This lifecycle applies regardless of whether an eligible payment arrives through Flutterwave card checkout or M-PESA. Provider callbacks are evidence only; subscription state changes are performed by a server-side, idempotent transition routine after independent verification.
+
+### States and access policy
+
+| State | New AI analyses | Saved work | Meaning |
+|---|---|---|---|
+| `incomplete` | No | Yes | Checkout started, payment not verified |
+| `trialing` | Yes, before period end | Yes | Signup trial is active |
+| `active` | Yes, before period end | Yes | Paid period is active and verified |
+| `past_due` | No initially | Yes | Renewal/payment failed; retry or customer action required |
+| `cancelled` | No after effective end | Yes | Cancellation has taken effect |
+| `expired` | No | Yes | Trial or paid period ended |
+| `unpaid` | No | Yes | Payment remains unresolved after retry policy |
+
+**Initial grace-period policy:** no extra analysis grace period after a failed renewal. A future grace period must be explicitly approved and enforced by the database quota function, not just by the UI. This avoids accidental unpaid AI usage. Payment recovery should be prompt and clear while saved work remains accessible.
+
+### Allowed lifecycle transitions
+
+- New signup -> `trialing` for the database-granted 30-day trial.
+- Trialing -> active only after a verified paid transaction and an atomic replacement/closure of the trial entitlement.
+- Checkout -> `incomplete`; never grant access while the payment is pending.
+- Incomplete -> active only after verified payment; otherwise remain incomplete until a bounded expiry/reconciliation process marks it expired.
+- Active -> active on a verified renewal, extending the billing period exactly once.
+- Active -> past_due after a renewal failure, with no new-analysis access under the initial policy.
+- Past_due -> active only after a verified successful recovery payment.
+- Active with `cancel_at_period_end=true` retains access until the already-paid period end, then becomes cancelled/expired; cancellation must not shorten a paid period.
+- Refund or reversal -> revoke/adjust access only through a verified, idempotent server-side event policy. Never let an old success callback reactivate a refunded or reversed subscription.
+- Expired/cancelled -> active only through a new verified payment or a separately authorized administrative action; never from browser state.
+
+### Atomicity and idempotency requirements
+
+1. Lock the user's billing lifecycle using a per-user transaction/advisory lock before transitions.
+2. Enforce at most one current entitlement-bearing subscription per user.
+3. When converting a trial to paid, close the trial and create/activate the paid subscription in one database transaction; do not leave two overlapping active/trialing rows.
+4. Bind each transition to a unique internal payment and provider transaction reference.
+5. Replayed or out-of-order provider events must not extend a period twice or reverse a newer state.
+6. Validate plan key/version/currency/amount against the server-owned catalogue and pending payment.
+7. Use UTC timestamps and server time for all period boundaries.
+8. Keep an auditable event trail for state changes without storing card data or provider secrets.
+
+### Customer-facing behaviour
+
+- Trial: show remaining days and the renewal/payment action only when merchant approval and checkout are available.
+- Checkout pending: explain that payment is processing; keep paid features locked until verification.
+- Active: show plan, amount/currency, next renewal date or paid-through date, and payment history.
+- Past due: show payment issue and retry instructions; preserve saved projects/history.
+- Cancel scheduled: show the effective end date and confirm access remains until then.
+- Expired/unpaid/cancelled: preserve login and saved-work access; clearly explain that new AI analysis requires a successful payment.
+- Payment failed/refunded/reversed: show a factual status from the server; never infer success from a redirect.
+
+### Implementation gates
+
+Before coding provider-specific transitions, confirm merchant account approval, available currencies and settlement route, supported countries, recurring/tokenization eligibility, webhook verification contract, and refund/reversal semantics in writing. Then implement the transition RPC and test its state matrix against duplicate, delayed, forged, mismatched, refunded and out-of-order events in staging. No production migration or live payment activation is included in this preparation.

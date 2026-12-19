@@ -41,12 +41,12 @@ check('Browser roles cannot access transition audit',
   has(/ALTER TABLE public\.billing_subscription_transitions ENABLE ROW LEVEL SECURITY/i) &&
   has(/REVOKE ALL ON public\.billing_subscription_transitions FROM PUBLIC, anon, authenticated/i));
 check('Audit identity is nullable and anonymized on account deletion',
-  has(/user_id uuid REFERENCES auth\\.users\\(id\\) ON DELETE SET NULL/i));
+  has(/user_id uuid REFERENCES auth\.users\\(id\\) ON DELETE SET NULL/i));
 check('Audit subscription reference is nullable and preserved on subscription deletion',
-  has(/subscription_id uuid REFERENCES public\\.billing_subscriptions\\(id\\) ON DELETE SET NULL/i));
+  has(/subscription_id uuid REFERENCES public\.billing_subscriptions\\(id\\) ON DELETE SET NULL/i));
 check('Audit retention does not cascade-delete transition rows',
-  !has(/user_id uuid NOT NULL REFERENCES auth\\.users\\(id\\) ON DELETE CASCADE/i) &&
-  !has(/subscription_id uuid NOT NULL REFERENCES public\\.billing_subscriptions\\(id\\) ON DELETE RESTRICT/i));
+  !has(/user_id uuid NOT NULL REFERENCES auth\.users\\(id\\) ON DELETE CASCADE/i) &&
+  !has(/subscription_id uuid NOT NULL REFERENCES public\.billing_subscriptions\\(id\\) ON DELETE RESTRICT/i));
 check('No payment transition or entitlement is applied by this foundation migration',
   !has(/CREATE OR REPLACE FUNCTION public\.apply_verified_billing_payment/i) &&
   !has(/UPDATE public\.billing_subscriptions[\s\S]*SET status = 'active'/i));

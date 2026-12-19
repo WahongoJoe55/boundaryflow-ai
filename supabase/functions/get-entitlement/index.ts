@@ -1,6 +1,5 @@
 // BoundaryFlow server-authoritative entitlement read endpoint.
-// Deploy only after the billing migration has been reviewed and applied to staging.
-// The function intentionally does not create or mutate subscriptions or payments.
+// Reports active, trialing and expired states without allowing client-side mutations.
 
 import { createClient } from "npm:@supabase/supabase-js@2";
 
@@ -30,53 +29,38 @@ function response(body: Record<string, unknown>, status: number, origin: string)
 Deno.serve(async (request: Request) => {
   const origin = request.headers.get("origin") ?? "";
   if (!origin || !allowedOrigins.has(origin)) {
-    return new Response(JSON.stringify({ error: "origin_not_allowed" }), {
-      status: 403,
-      headers: jsonHeaders,
-    });
+    return new Response(JSON.stringify({ error: "origin_not_allowed" }), { status: 403, headers: jsonHeaders });
   }
-
   if (request.method === "OPTIONS") {
-    return new Response(null, {
-      status: 204,
-      headers: {
-        "access-control-allow-origin": origin,
-        "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
-        "access-control-allow-methods": "POST, OPTIONS",
-        "access-control-max-age": "600",
-        "vary": "Origin",
-      },
-    });
+    return new Response(null, { status: 204, headers: {
+      "access-control-allow-origin": origin,
+      "access-control-allow-headers": "authorization, apikey, content-type, x-client-info",
+      "access-control-allow-methods": "POST, OPTIONS",
+      "access-control-max-age": "600",
+      "vary": "Origin",
+    }});
   }
-
-  if (request.method !== "POST") {
-    return response({ error: "method_not_allowed" }, 405, origin);
-  }
-
+  if (request.method !== "POST") return response({ error: "method_not_allowed" }, 405, origin);
   if (!supabaseUrl || !anonKey || !serviceRoleKey || allowedOrigins.size === 0) {
     return response({ error: "server_configuration_incomplete" }, 503, origin);
   }
 
-  const authorization = request.headers.get("authorization") ?? "";
-  const match = authorization.match(/^Bearer\s+([^\s]+)$/i);
-  if (!match) return response({ error: "authentication_required" }, 401, origin);
+  const token = (request.headers.get("authorization") ?? "").match(/^Bearer\s+([^\s]+)$/i)?.[1];
+  if (!token) return response({ error: "authentication_required" }, 401, origin);
 
   try {
-    // Validate the caller's JWT with Supabase Auth; never trust a user_id from JSON.
     const authClient = createClient(supabaseUrl, anonKey, {
       auth: { persistSession: false, autoRefreshToken: false },
-      global: { headers: { Authorization: `Bearer ${match[1]}` } },
+      global: { headers: { Authorization: `Bearer ${token}` } },
     });
     const { data: authData, error: authError } = await authClient.auth.getUser();
-    if (authError || !authData.user) {
-      return response({ error: "invalid_session" }, 401, origin);
-    }
+    if (authError || !authData.user) return response({ error: "invalid_session" }, 401, origin);
 
-    // Service-role access is confined to this function. It is never returned.
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
-    const now = new Date().toISOString();
+    const nowDate = new Date();
+    const now = nowDate.toISOString();
     const { data: subscriptions, error: subscriptionError } = await admin
       .from("billing_subscriptions")
       .select("id, plan_key, plan_version, currency, status, current_period_start, current_period_end, grace_period_end")
@@ -97,12 +81,43 @@ Deno.serve(async (request: Request) => {
 
     const subscription = subscriptions?.[0] ?? null;
     if (!subscription) {
+      const { data: trial, error: trialError } = await admin
+        .from("trial_grants")
+        .select("granted_at, trial_ends_at")
+        .eq("user_id", authData.user.id)
+        .maybeSingle();
+      if (trialError) {
+        console.error("entitlement_trial_lookup_failed", trialError.code);
+        return response({ error: "entitlement_unavailable" }, 503, origin);
+      }
+      if (trial) {
+        return response({
+          authenticated: true,
+          entitlement_status: "trial_expired",
+          plan: null,
+          subscription: {
+            status: "expired",
+            current_period_start: trial.granted_at,
+            current_period_end: trial.trial_ends_at,
+          },
+          trial: {
+            started_at: trial.granted_at,
+            ends_at: trial.trial_ends_at,
+            days_remaining: 0,
+          },
+          server_time: now,
+          saved_work_access: true,
+          new_analysis_allowed: false,
+        }, 200, origin);
+      }
       return response({
         authenticated: true,
         entitlement_status: "no_active_subscription",
         plan: null,
         subscription: null,
         server_time: now,
+        saved_work_access: true,
+        new_analysis_allowed: false,
       }, 200, origin);
     }
 
@@ -119,6 +134,12 @@ Deno.serve(async (request: Request) => {
       console.error("entitlement_plan_lookup_failed", planError?.code ?? "inactive_or_missing_plan");
       return response({ error: "entitlement_unavailable" }, 503, origin);
     }
+
+    const isTrial = subscription.status === "trialing";
+    const trialEndsAt = isTrial ? subscription.current_period_end : null;
+    const daysRemaining = isTrial && trialEndsAt
+      ? Math.max(0, Math.ceil((new Date(trialEndsAt).getTime() - nowDate.getTime()) / 86_400_000))
+      : null;
 
     return response({
       authenticated: true,
@@ -138,7 +159,14 @@ Deno.serve(async (request: Request) => {
         current_period_end: subscription.current_period_end,
         grace_period_end: subscription.grace_period_end,
       },
+      trial: isTrial ? {
+        started_at: subscription.current_period_start,
+        ends_at: trialEndsAt,
+        days_remaining: daysRemaining,
+      } : null,
       server_time: now,
+      saved_work_access: true,
+      new_analysis_allowed: true,
     }, 200, origin);
   } catch (error) {
     console.error("entitlement_unexpected_error", error instanceof Error ? error.message : "unknown");

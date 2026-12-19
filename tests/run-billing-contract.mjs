@@ -10,13 +10,14 @@ const files = [
   '20261111000400_usage_reservation_lease.sql',
   '20261116000100_monthly_quota_windows.sql',
   '20261116000200_analysis_result_replay.sql',
+  '20261219000100_automatic_free_trial_enrollment.sql',
 ];
 const sql = files.map(name => {
   const file = path.join(migrationDir, name);
   if (!fs.existsSync(file)) throw new Error('Missing billing migration: ' + name);
   return fs.readFileSync(file, 'utf8');
 });
-const [foundation, atomic, lease, monthlyQuota, resultReplay] = sql;
+const [foundation, atomic, lease, monthlyQuota, resultReplay, trialEnrollment] = sql;
 const entitlementPath = path.join(root, 'supabase', 'functions', 'get-entitlement', 'index.ts');
 if (!fs.existsSync(entitlementPath)) throw new Error('Missing get-entitlement function');
 const entitlement = fs.readFileSync(entitlementPath, 'utf8');
@@ -112,6 +113,28 @@ check('Result finalization is restricted to service role',
   has(resultReplay,/REVOKE ALL ON FUNCTION public\.finalize_analysis_usage_result\(uuid, jsonb\)[\s\S]*GRANT EXECUTE ON FUNCTION public\.finalize_analysis_usage_result\(uuid, jsonb\)\s+TO service_role/i));
 check('Idempotent result retrieval is restricted to service role',
   has(resultReplay,/REVOKE ALL ON FUNCTION public\.get_analysis_usage_result\(uuid, text\)[\s\S]*GRANT EXECUTE ON FUNCTION public\.get_analysis_usage_result\(uuid, text\)\s+TO service_role/i));
+
+
+check('Trial plan grants all features with a 100-analysis monthly allowance',
+  has(trialEnrollment,/'analysis_limit_monthly', 100[\\s\\S]*?'all_features', true[\\s\\S]*?'trial_days', 30/i));
+check('Trial plan is zero-cost and non-recurring',
+  has(trialEnrollment,/'free_trial', 1, '30-day free trial', 'USD', 0,[\\s\\S]*?'none'/i));
+check('Trial grant is unique per Auth user',
+  has(trialEnrollment,/CREATE TABLE IF NOT EXISTS public\\.trial_grants[\\s\\S]*?user_id uuid PRIMARY KEY REFERENCES auth\\.users\\(id\\)/i));
+check('Trial grant records are inaccessible to browser roles',
+  has(trialEnrollment,/ALTER TABLE public\\.trial_grants ENABLE ROW LEVEL SECURITY[\\s\\S]*REVOKE ALL ON public\\.trial_grants FROM PUBLIC, anon, authenticated/i));
+check('New Auth users are automatically enrolled by a database trigger',
+  has(trialEnrollment,/CREATE TRIGGER boundaryflow_new_user_free_trial[\\s\\S]*AFTER INSERT ON auth\\.users[\\s\\S]*EXECUTE FUNCTION public\\.enroll_new_user_free_trial/i));
+check('Trial duration is calculated by the database as 30 days',
+  has(trialEnrollment,/v_ends_at timestamptz := v_started_at \\+ interval '30 days'/i));
+check('Trial enrollment creates a private billing customer and trial subscription',
+  has(trialEnrollment,/INSERT INTO public\\.billing_customers[\\s\\S]*INSERT INTO public\\.billing_subscriptions[\\s\\S]*'trialing'/i));
+check('Trial enrollment is protected by a per-user one-time grant',
+  has(trialEnrollment,/IF EXISTS \\(SELECT 1 FROM public\\.trial_grants WHERE user_id = NEW\\.id\\)/i));
+check('Entitlement endpoint returns a server-calculated trial expiry countdown',
+  has(entitlement,/days_remaining:[\\s\\S]*Math\\.ceil/i));
+check('Expired trial retains saved-work access and blocks new analysis',
+  has(entitlement,/entitlement_status: "trial_expired"[\\s\\S]*saved_work_access: true[\\s\\S]*new_analysis_allowed: false/i));
 
 const failed = checks.filter(x => x.result === 'FAIL');
 console.log(JSON.stringify({ suite: 'billing-schema-contract', total: checks.length, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2));

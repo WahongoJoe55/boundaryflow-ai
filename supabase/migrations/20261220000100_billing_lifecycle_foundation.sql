@@ -1,0 +1,147 @@
+-- BoundaryFlow billing lifecycle foundation (additive, review/staging only).
+-- This migration adds immutable checkout snapshots and a transition audit ledger.
+-- It does NOT activate a provider, create checkout sessions, or change entitlements.
+BEGIN;
+
+-- Permit Flutterwave records once merchant onboarding is approved. No provider
+-- adapter or credential is enabled by this schema change.
+ALTER TABLE public.billing_subscriptions
+  DROP CONSTRAINT IF EXISTS billing_subscriptions_provider_check;
+ALTER TABLE public.billing_subscriptions
+  ADD CONSTRAINT billing_subscriptions_provider_check
+  CHECK (provider IN ('mpesa', 'paypal', 'manual', 'flutterwave'));
+
+ALTER TABLE public.billing_payments
+  DROP CONSTRAINT IF EXISTS billing_payments_provider_check;
+ALTER TABLE public.billing_payments
+  ADD CONSTRAINT billing_payments_provider_check
+  CHECK (provider IN ('mpesa', 'paypal', 'manual', 'flutterwave'));
+
+ALTER TABLE public.billing_webhook_events
+  DROP CONSTRAINT IF EXISTS billing_webhook_events_provider_check;
+ALTER TABLE public.billing_webhook_events
+  ADD CONSTRAINT billing_webhook_events_provider_check
+  CHECK (provider IN ('mpesa', 'paypal', 'flutterwave'));
+
+-- A checkout must snapshot what was offered at creation time. Nullable fields
+-- preserve compatibility with historical/manual rows; new checkout code must
+-- populate the complete snapshot before provider checkout is initiated.
+ALTER TABLE public.billing_payments
+  ADD COLUMN IF NOT EXISTS plan_key text,
+  ADD COLUMN IF NOT EXISTS plan_version integer,
+  ADD COLUMN IF NOT EXISTS billing_interval text,
+  ADD COLUMN IF NOT EXISTS billing_cycle_key text,
+  ADD COLUMN IF NOT EXISTS billing_period_start timestamptz,
+  ADD COLUMN IF NOT EXISTS billing_period_end timestamptz,
+  ADD COLUMN IF NOT EXISTS checkout_expires_at timestamptz,
+  ADD COLUMN IF NOT EXISTS provider_account_reference text;
+
+DO $migration$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'billing_payments_plan_snapshot_fkey'
+      AND conrelid = 'public.billing_payments'::regclass
+  ) THEN
+    ALTER TABLE public.billing_payments
+      ADD CONSTRAINT billing_payments_plan_snapshot_fkey
+      FOREIGN KEY (plan_key, plan_version, currency)
+      REFERENCES public.plan_catalog(plan_key, version, currency);
+  END IF;
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint
+    WHERE conname = 'billing_payments_snapshot_complete_check'
+      AND conrelid = 'public.billing_payments'::regclass
+  ) THEN
+    ALTER TABLE public.billing_payments
+      ADD CONSTRAINT billing_payments_snapshot_complete_check
+      CHECK (
+        (plan_key IS NULL AND plan_version IS NULL AND billing_interval IS NULL
+          AND billing_cycle_key IS NULL AND billing_period_start IS NULL
+          AND billing_period_end IS NULL)
+        OR
+        (plan_key IS NOT NULL AND plan_version > 0
+          AND billing_interval IN ('month', 'year')
+          AND billing_cycle_key IS NOT NULL
+          AND billing_period_start IS NOT NULL
+          AND billing_period_end > billing_period_start)
+      );
+  END IF;
+END
+$migration$;
+
+CREATE UNIQUE INDEX IF NOT EXISTS billing_payments_subscription_cycle_uidx
+  ON public.billing_payments(subscription_id, billing_cycle_key)
+  WHERE subscription_id IS NOT NULL AND billing_cycle_key IS NOT NULL;
+
+-- Persist only the minimum normalized verification evidence needed to bind a
+-- webhook to a pending checkout. Never persist raw webhook bodies or secrets.
+ALTER TABLE public.billing_webhook_events
+  ADD COLUMN IF NOT EXISTS internal_payment_id uuid
+    REFERENCES public.billing_payments(id) ON DELETE SET NULL,
+  ADD COLUMN IF NOT EXISTS provider_transaction_id text,
+  ADD COLUMN IF NOT EXISTS checkout_reference text,
+  ADD COLUMN IF NOT EXISTS verified_amount_minor bigint,
+  ADD COLUMN IF NOT EXISTS verified_currency text,
+  ADD COLUMN IF NOT EXISTS verified_account_reference text,
+  ADD COLUMN IF NOT EXISTS verification_status text NOT NULL DEFAULT 'unverified'
+    CHECK (verification_status IN ('unverified', 'verified', 'rejected')),
+  ADD COLUMN IF NOT EXISTS verified_at timestamptz,
+  ADD COLUMN IF NOT EXISTS provider_event_created_at timestamptz;
+
+CREATE INDEX IF NOT EXISTS billing_webhook_events_payment_idx
+  ON public.billing_webhook_events(internal_payment_id, received_at DESC)
+  WHERE internal_payment_id IS NOT NULL;
+
+-- Append-only record of actual state transitions. The audit table intentionally
+-- has no browser policies and contains identifiers/statuses, not payment secrets.
+CREATE TABLE IF NOT EXISTS public.billing_subscription_transitions (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
+  subscription_id uuid NOT NULL REFERENCES public.billing_subscriptions(id) ON DELETE RESTRICT,
+  payment_id uuid REFERENCES public.billing_payments(id) ON DELETE SET NULL,
+  webhook_event_id uuid REFERENCES public.billing_webhook_events(id) ON DELETE SET NULL,
+  provider text NOT NULL CHECK (provider IN ('mpesa', 'paypal', 'manual', 'flutterwave')),
+  previous_status text CHECK (previous_status IN ('incomplete', 'trialing', 'active', 'past_due', 'cancelled', 'expired', 'unpaid')),
+  new_status text NOT NULL CHECK (new_status IN ('incomplete', 'trialing', 'active', 'past_due', 'cancelled', 'expired', 'unpaid')),
+  transition_reason text NOT NULL CHECK (length(transition_reason) BETWEEN 1 AND 80),
+  billing_period_start timestamptz,
+  billing_period_end timestamptz,
+  idempotency_key text NOT NULL UNIQUE CHECK (length(idempotency_key) BETWEEN 16 AND 240),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CHECK (billing_period_end IS NULL OR billing_period_start IS NULL OR billing_period_end > billing_period_start)
+);
+
+CREATE INDEX IF NOT EXISTS billing_subscription_transitions_user_created_idx
+  ON public.billing_subscription_transitions(user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS billing_subscription_transitions_subscription_idx
+  ON public.billing_subscription_transitions(subscription_id, created_at DESC);
+
+ALTER TABLE public.billing_subscription_transitions ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.billing_subscription_transitions FROM PUBLIC, anon, authenticated;
+REVOKE ALL ON public.billing_webhook_events FROM anon, authenticated;
+
+CREATE OR REPLACE FUNCTION public.prevent_billing_transition_mutation()
+RETURNS trigger
+LANGUAGE plpgsql
+SET search_path = pg_catalog, public
+AS $function$
+BEGIN
+  RAISE EXCEPTION 'billing_transition_audit_is_append_only'
+    USING ERRCODE = '55000';
+END;
+$function$;
+
+REVOKE ALL ON FUNCTION public.prevent_billing_transition_mutation() FROM PUBLIC, anon, authenticated;
+DROP TRIGGER IF EXISTS billing_subscription_transitions_append_only
+  ON public.billing_subscription_transitions;
+CREATE TRIGGER billing_subscription_transitions_append_only
+  BEFORE UPDATE OR DELETE ON public.billing_subscription_transitions
+  FOR EACH ROW EXECUTE FUNCTION public.prevent_billing_transition_mutation();
+
+COMMENT ON COLUMN public.billing_payments.billing_cycle_key IS
+  'Server-generated stable identifier for the exact billing cycle purchased; never supplied by the browser.';
+COMMENT ON TABLE public.billing_subscription_transitions IS
+  'Append-only server-owned audit ledger for subscription state transitions; no browser access.';
+
+COMMIT;

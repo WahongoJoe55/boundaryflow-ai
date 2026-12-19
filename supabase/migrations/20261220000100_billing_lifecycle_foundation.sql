@@ -3,25 +3,8 @@
 -- It does NOT activate a provider, create checkout sessions, or change entitlements.
 BEGIN;
 
--- Permit Flutterwave records once merchant onboarding is approved. No provider
--- adapter or credential is enabled by this schema change.
-ALTER TABLE public.billing_subscriptions
-  DROP CONSTRAINT IF EXISTS billing_subscriptions_provider_check;
-ALTER TABLE public.billing_subscriptions
-  ADD CONSTRAINT billing_subscriptions_provider_check
-  CHECK (provider IN ('mpesa', 'paypal', 'manual', 'flutterwave'));
-
-ALTER TABLE public.billing_payments
-  DROP CONSTRAINT IF EXISTS billing_payments_provider_check;
-ALTER TABLE public.billing_payments
-  ADD CONSTRAINT billing_payments_provider_check
-  CHECK (provider IN ('mpesa', 'paypal', 'manual', 'flutterwave'));
-
-ALTER TABLE public.billing_webhook_events
-  DROP CONSTRAINT IF EXISTS billing_webhook_events_provider_check;
-ALTER TABLE public.billing_webhook_events
-  ADD CONSTRAINT billing_webhook_events_provider_check
-  CHECK (provider IN ('mpesa', 'paypal', 'flutterwave'));
+-- Provider constraints remain unchanged until merchant eligibility and
+-- provider verification requirements are confirmed in writing.
 
 -- A checkout must snapshot what was offered at creation time. Nullable fields
 -- preserve compatibility with historical/manual rows; new checkout code must
@@ -60,10 +43,14 @@ BEGIN
           AND billing_cycle_key IS NULL AND billing_period_start IS NULL
           AND billing_period_end IS NULL)
         OR
-        (plan_key IS NOT NULL AND plan_version > 0
+        (plan_key IS NOT NULL
+          AND plan_version IS NOT NULL AND plan_version > 0
+          AND billing_interval IS NOT NULL
           AND billing_interval IN ('month', 'year')
           AND billing_cycle_key IS NOT NULL
+          AND length(btrim(billing_cycle_key)) > 0
           AND billing_period_start IS NOT NULL
+          AND billing_period_end IS NOT NULL
           AND billing_period_end > billing_period_start)
       );
   END IF;
@@ -101,7 +88,7 @@ CREATE TABLE IF NOT EXISTS public.billing_subscription_transitions (
   subscription_id uuid NOT NULL REFERENCES public.billing_subscriptions(id) ON DELETE RESTRICT,
   payment_id uuid REFERENCES public.billing_payments(id) ON DELETE SET NULL,
   webhook_event_id uuid REFERENCES public.billing_webhook_events(id) ON DELETE SET NULL,
-  provider text NOT NULL CHECK (provider IN ('mpesa', 'paypal', 'manual', 'flutterwave')),
+  provider text NOT NULL CHECK (provider IN ('mpesa', 'paypal', 'manual')),
   previous_status text CHECK (previous_status IN ('incomplete', 'trialing', 'active', 'past_due', 'cancelled', 'expired', 'unpaid')),
   new_status text NOT NULL CHECK (new_status IN ('incomplete', 'trialing', 'active', 'past_due', 'cancelled', 'expired', 'unpaid')),
   transition_reason text NOT NULL CHECK (length(transition_reason) BETWEEN 1 AND 80),

@@ -10,7 +10,7 @@ const checks = [];
 function check(name, ok) { checks.push({ name, result: ok ? 'PASS' : 'FAIL' }); }
 function has(pattern) { return pattern.test(sql); }
 
-check('Migration has one explicit transaction', has(/^BEGIN;[\s\S]*COMMIT;\s*$/i) &&
+check('Migration has one explicit transaction', has(/^(?:\s|--[^\n]*\n)*BEGIN;[\s\S]*COMMIT;\s*$/i) &&
   (sql.match(/\bBEGIN;/gi) ?? []).length === 1 && (sql.match(/\bCOMMIT;/gi) ?? []).length === 1);
 check('Flutterwave is permitted for subscriptions, payments and webhook inbox',
   (sql.match(/'flutterwave'/gi) ?? []).length >= 3);

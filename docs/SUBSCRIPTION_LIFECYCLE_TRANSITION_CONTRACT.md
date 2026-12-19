@@ -17,7 +17,7 @@ The current billing foundation constrains:
 - `billing_webhook_events.provider` to `mpesa` and `paypal`.
 - Subscription statuses to `incomplete`, `trialing`, `active`, `past_due`, `cancelled`, `expired`, and `unpaid`.
 
-A future reviewed migration may add `flutterwave` to the provider constraints. It must preserve existing rows, indexes, RLS, grants, and uniqueness semantics. Do not drop/recreate billing tables or weaken browser-role restrictions.
+The current foundation migration deliberately leaves all provider constraints unchanged. Do not add `flutterwave` to subscriptions, payments, webhook events, or transition-audit constraints until merchant eligibility and the provider verification contract are confirmed in writing. A later reviewed migration must update all related provider constraints together and preserve existing rows, indexes, RLS, grants, and uniqueness semantics. Do not drop/recreate billing tables or weaken browser-role restrictions.
 
 Before implementation, inspect the live staging constraint definitions and all dependent functions again. Do not assume a local migration is identical to the deployed schema.
 
@@ -131,6 +131,8 @@ Record a durable transition/audit row with:
 - idempotency key / unique source event
 
 Do not store card number, CVV, PIN, raw secrets, access tokens, or unnecessary full provider payloads. Store only the minimum redacted provider evidence needed for reconciliation and support.
+
+**Retention decision still required:** the current foundation migration uses `ON DELETE CASCADE` from the audit ledger to `auth.users`, so deleting an auth account also deletes that user's transition rows. This is not a durable audit-retention policy. Before implementing account deletion or applying the lifecycle migration, explicitly choose whether account deletion should be blocked, audit rows should be anonymized/preserved, or audit history should be deleted under a documented retention policy.
 
 ## 9. Test matrix required before staging migration
 

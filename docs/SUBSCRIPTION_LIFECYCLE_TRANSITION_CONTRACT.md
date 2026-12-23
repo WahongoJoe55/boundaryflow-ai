@@ -101,6 +101,10 @@ The existing trial grant remains as an immutable record proving the user already
 - A repeated provider event ID returns already_applied and performs no second transition.
 - A repeated provider transaction ID cannot pay a second internal checkout.
 - A repeated checkout reference cannot create a second payment.
+- Failed or expired attempts do not consume a billing cycle; a new checkout may retry the same subscription and cycle with a new checkout reference.
+- Only one `created`/`pending` attempt may exist for a subscription cycle at a time, and only one payment may settle that cycle as `paid`.
+- A new attempt must not create a new subscription or entitlement period.
+- A late success for a previously failed/expired attempt must be independently verified and reconciled. If another attempt already settled the cycle, the late success must be quarantined for refund/manual reconciliation; it must not create a second entitlement or be silently discarded.
 - A renewal event may extend the period only once for its unique payment/cycle.
 - An older success event must not reactivate a subscription after a later verified refund/reversal or newer terminal state.
 - An event for a different user, payment, merchant, plan, amount, or currency is rejected and audited.
@@ -150,6 +154,10 @@ Do not store card number, CVV, PIN, raw secrets, access tokens, or unnecessary f
 | T10 | Invalid webhook authentication | No transition; event rejected/quarantined |
 | T11 | Valid webhook but provider verification API reports failure | No transition |
 | T12 | Checkout abandoned/expired | Payment expires; no paid entitlement |
+| T12a | Failed/expired checkout retried for the same cycle | New attempt allowed; old attempt remains in history |
+| T12b | Two active attempts for one cycle | Second active attempt rejected |
+| T12c | Second paid attempt for one cycle | Rejected and routed to reconciliation; no duplicate entitlement |
+| T12d | Delayed success arrives after a retry has settled | Quarantined for refund/manual reconciliation; no second entitlement |
 | T13 | Verified renewal for current expected cycle | Period extends exactly once |
 | T14 | Duplicate renewal callback | No second extension |
 | T15 | Old renewal failure arrives after a newer successful renewal | New active period remains active |

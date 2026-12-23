@@ -189,8 +189,8 @@ check('Mixed multi-request results are gated independently without cross-contami
   && independentResults[1].classification === 'Clarify');
 check('AI failures log a controlled processing stage without raw exception text',
   /let failureStage = "request_processing"/.test(source)
-  && /failureStage = "model_call"/.test(source)
-  && /failureStage = "model_validation"/.test(source)
+  && /advanceStage\("model_call"\)/.test(source)
+  && /advanceStage\("model_validation"\)/.test(source)
   && /safeFailureDiagnostics\(error, failureStage\)/.test(source));
 check('AI failure diagnostics use allowlisted error codes and safe error names',
   /function safeFailureDiagnostics\(/.test(source)
@@ -247,8 +247,12 @@ check('OpenAI and Gemini both use guarded provider transport and response parsin
   (source.match(/fetchProviderResponse\(/g) || []).length === 3
   && (source.match(/readProviderJson\(response\)/g) || []).length === 2
   && !source.includes('await response.json()'));
-check('Provider diagnostics expose only allowlisted stage codes, never raw transport errors',
+check('Provider diagnostics expose only allowlisted stage codes and transport causes, never raw transport errors',
   /"provider_request_transport_failed",\s*"provider_response_body_read_failed",\s*"provider_response_invalid_json"/.test(source)
+  && /function safeTransportCause\(error: unknown\)/.test(source)
+  && !source.includes('safeTransportHint')
+  && !source.includes('transport_error_hint')
+  && !source.includes('transport_error_name')
   && /console\.error\("analysis_request_failed", JSON\.stringify\(diagnostics\)\)/.test(source));
 
 const failed = checks.filter(x => x.result === 'FAIL');

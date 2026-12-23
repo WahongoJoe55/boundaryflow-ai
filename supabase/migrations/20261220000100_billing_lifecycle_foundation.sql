@@ -57,9 +57,23 @@ BEGIN
 END
 $migration$;
 
-CREATE UNIQUE INDEX IF NOT EXISTS billing_payments_subscription_cycle_uidx
+-- Failed/expired attempts must not permanently consume a billing cycle.
+-- Permit one in-flight checkout and one settled payment per subscription cycle.
+-- A delayed success from an older attempt still requires reconciliation by the
+-- future transition routine; these indexes prevent double settlement.
+DROP INDEX IF EXISTS public.billing_payments_subscription_cycle_uidx;
+
+CREATE UNIQUE INDEX billing_payments_subscription_cycle_active_uidx
   ON public.billing_payments(subscription_id, billing_cycle_key)
-  WHERE subscription_id IS NOT NULL AND billing_cycle_key IS NOT NULL;
+  WHERE subscription_id IS NOT NULL
+    AND billing_cycle_key IS NOT NULL
+    AND status IN ('created', 'pending');
+
+CREATE UNIQUE INDEX billing_payments_subscription_cycle_paid_uidx
+  ON public.billing_payments(subscription_id, billing_cycle_key)
+  WHERE subscription_id IS NOT NULL
+    AND billing_cycle_key IS NOT NULL
+    AND status = 'paid';
 
 -- Persist only the minimum normalized verification evidence needed to bind a
 -- webhook to a pending checkout. Never persist raw webhook bodies or secrets.

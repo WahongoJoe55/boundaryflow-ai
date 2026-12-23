@@ -2,6 +2,7 @@
 -- The test transaction rolls back all fixtures. No staging or production data is used.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
+SET LOCAL search_path = public, extensions;
 SELECT plan(12);
 
 -- Isolated account. The existing signup trigger may create a trial; the test
@@ -138,6 +139,13 @@ SELECT ok(
    FROM public.billing_subscription_transitions
    WHERE id = 'a4000000-0000-4000-8000-000000000001'),
   'account deletion nulls retained audit references'
+);
+
+SELECT is(
+  (SELECT transition_reason FROM public.billing_subscription_transitions
+   WHERE id = 'a4000000-0000-4000-8000-000000000001'),
+  'verified_payment',
+  'audit business facts remain unchanged after anonymization'
 );
 
 SELECT is(

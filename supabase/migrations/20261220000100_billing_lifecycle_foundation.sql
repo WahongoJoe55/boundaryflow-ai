@@ -114,6 +114,24 @@ LANGUAGE plpgsql
 SET search_path = pg_catalog, public
 AS $function$
 BEGIN
+  -- Foreign-key ON DELETE SET NULL actions must be able to anonymize retained
+  -- references. Permit only nested referential updates that null one or more
+  -- identifiers and leave every other audit field unchanged.
+  IF pg_trigger_depth() > 1
+    AND (to_jsonb(NEW) - ARRAY['user_id', 'subscription_id', 'payment_id', 'webhook_event_id'])
+        = (to_jsonb(OLD) - ARRAY['user_id', 'subscription_id', 'payment_id', 'webhook_event_id'])
+    AND (NEW.user_id IS NOT DISTINCT FROM OLD.user_id OR (OLD.user_id IS NOT NULL AND NEW.user_id IS NULL))
+    AND (NEW.subscription_id IS NOT DISTINCT FROM OLD.subscription_id OR (OLD.subscription_id IS NOT NULL AND NEW.subscription_id IS NULL))
+    AND (NEW.payment_id IS NOT DISTINCT FROM OLD.payment_id OR (OLD.payment_id IS NOT NULL AND NEW.payment_id IS NULL))
+    AND (NEW.webhook_event_id IS NOT DISTINCT FROM OLD.webhook_event_id OR (OLD.webhook_event_id IS NOT NULL AND NEW.webhook_event_id IS NULL))
+    AND (NEW.user_id IS DISTINCT FROM OLD.user_id
+      OR NEW.subscription_id IS DISTINCT FROM OLD.subscription_id
+      OR NEW.payment_id IS DISTINCT FROM OLD.payment_id
+      OR NEW.webhook_event_id IS DISTINCT FROM OLD.webhook_event_id)
+  THEN
+    RETURN NEW;
+  END IF;
+
   RAISE EXCEPTION 'billing_transition_audit_is_append_only'
     USING ERRCODE = '55000';
 END;

@@ -62,7 +62,7 @@ SELECT throws_ok(
       'a1000000-0000-4000-8000-000000000001',
       'a2000000-0000-4000-8000-000000000001',
       'manual', 'bf-lifecycle-incomplete-snapshot', 100, 'USD', 'pending',
-      'free_trial', 1, 'month', 'incomplete-cycle', now()
+      'lifecycle_test', 1, 'month', 'incomplete-cycle', now()
     )$$,
   '23514', NULL,
   'incomplete populated checkout snapshot is rejected'
@@ -77,7 +77,7 @@ SELECT throws_ok(
       'a1000000-0000-4000-8000-000000000001',
       'a2000000-0000-4000-8000-000000000001',
       'manual', 'bf-lifecycle-blank-cycle', 100, 'USD', 'pending',
-      'free_trial', 1, 'month', '   ', now(), now() + interval '30 days'
+      'lifecycle_test', 1, 'month', '   ', now(), now() + interval '30 days'
     )$$,
   '23514', NULL,
   'blank billing cycle key is rejected'

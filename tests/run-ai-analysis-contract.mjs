@@ -238,7 +238,8 @@ check('Provider transport failures are isolated with allowlisted cause categorie
   && source.includes('safeTransportCause(error)')
   && source.includes('provider_request_transport_failed')
   && source.includes('function safeTransportCause(error: unknown)')
-  && source.includes('cause: new Error(safeTransportCause(error))')
+  && source.includes('transportCause = safeTransportCause(error.cause)')
+  && source.includes('throw new Error("provider_request_transport_failed", { cause: error })')
   && !source.includes('console.error("analysis_request_failed", error.message'));
 check('Provider response body read failures and invalid JSON have distinct safe diagnostics',
   /async function readProviderJson\([\s\S]*?provider_response_body_read_failed/.test(source)

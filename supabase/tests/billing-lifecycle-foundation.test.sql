@@ -3,7 +3,7 @@
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 SET LOCAL search_path = public, extensions;
-SELECT plan(12);
+SELECT plan(15);
 
 -- Isolated account. The existing signup trigger may create a trial; the test
 -- uses a separate incomplete subscription and payment for the paid snapshot.
@@ -84,18 +84,62 @@ SELECT throws_ok(
 );
 
 SELECT throws_ok(
-  $$INSERT INTO public.billing_payments (
+  $INSERT INTO public.billing_payments (
       user_id, subscription_id, provider, checkout_reference, amount_minor,
       currency, status, plan_key, plan_version, billing_interval,
       billing_cycle_key, billing_period_start, billing_period_end
     ) VALUES (
       'a1000000-0000-4000-8000-000000000001',
       'a2000000-0000-4000-8000-000000000001',
-      'manual', 'bf-lifecycle-duplicate-cycle', 100, 'USD', 'pending',
+      'manual', 'bf-lifecycle-duplicate-active', 100, 'USD', 'pending',
       'lifecycle_test', 1, 'month', 'test-cycle-2026-12', now(), now() + interval '30 days'
-    )$$,
+    )$,
   '23505', NULL,
-  'duplicate payment for the same subscription cycle is rejected'
+  'a second active checkout for the same cycle is rejected'
+);
+
+UPDATE public.billing_payments
+SET status = 'failed'
+WHERE id = 'a3000000-0000-4000-8000-000000000001';
+
+INSERT INTO public.billing_payments (
+  id, user_id, subscription_id, provider, checkout_reference,
+  amount_minor, currency, status, plan_key, plan_version, billing_interval,
+  billing_cycle_key, billing_period_start, billing_period_end
+) VALUES (
+  'a3000000-0000-4000-8000-000000000002',
+  'a1000000-0000-4000-8000-000000000001',
+  'a2000000-0000-4000-8000-000000000001',
+  'manual', 'bf-lifecycle-retry-checkout', 100, 'USD', 'pending',
+  'lifecycle_test', 1, 'month', 'test-cycle-2026-12',
+  now(), now() + interval '30 days'
+);
+
+SELECT is(
+  (SELECT count(*)::integer FROM public.billing_payments
+   WHERE subscription_id = 'a2000000-0000-4000-8000-000000000001'
+     AND billing_cycle_key = 'test-cycle-2026-12'
+     AND status IN ('created', 'pending')), 1,
+  'failed checkout can be retried with one active attempt'
+);
+
+UPDATE public.billing_payments
+SET status = 'paid'
+WHERE id = 'a3000000-0000-4000-8000-000000000002';
+
+SELECT throws_ok(
+  $INSERT INTO public.billing_payments (
+      user_id, subscription_id, provider, checkout_reference, amount_minor,
+      currency, status, plan_key, plan_version, billing_interval,
+      billing_cycle_key, billing_period_start, billing_period_end
+    ) VALUES (
+      'a1000000-0000-4000-8000-000000000001',
+      'a2000000-0000-4000-8000-000000000001',
+      'manual', 'bf-lifecycle-duplicate-paid', 100, 'USD', 'paid',
+      'lifecycle_test', 1, 'month', 'test-cycle-2026-12', now(), now() + interval '30 days'
+    )$,
+  '23505', NULL,
+  'only one paid payment can settle a subscription cycle'
 );
 
 INSERT INTO public.billing_subscription_transitions (

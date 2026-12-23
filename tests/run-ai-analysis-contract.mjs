@@ -235,7 +235,7 @@ check('Explicit page/revision rule does not activate without both explicit agree
 check('Provider transport failures are isolated with allowlisted cause categories and no raw exception logging',
   source.includes('async function fetchProviderResponse')
   && source.includes('catch (error)')
-  && source.includes('safeTransportCause(error)')
+  && source.includes('safeTransportCause(error.cause)')
   && source.includes('provider_request_transport_failed')
   && source.includes('function safeTransportCause(error: unknown)')
   && source.includes('transportCause = safeTransportCause(error.cause)')

@@ -28,8 +28,10 @@ check('Checkout cycle key cannot be blank or whitespace',
   has(/length\(btrim\(billing_cycle_key\)\) > 0/i));
 check('Populated checkout snapshots require both billing period boundaries',
   has(/billing_period_start IS NOT NULL[\s\S]*?billing_period_end IS NOT NULL[\s\S]*?billing_period_end > billing_period_start/i));
-check('A subscription cannot have two payments for the same cycle',
-  has(/UNIQUE INDEX IF NOT EXISTS billing_payments_subscription_cycle_uidx[\s\S]*billing_cycle_key/i));
+check('Payment retries are allowed while active attempts and paid settlements remain unique per cycle',
+  has(/DROP INDEX IF EXISTS public\.billing_payments_subscription_cycle_uidx/i) &&
+  has(/CREATE UNIQUE INDEX billing_payments_subscription_cycle_active_uidx[\s\S]*?WHERE[\s\S]*?status IN \('created', 'pending'\)/i) &&
+  has(/CREATE UNIQUE INDEX billing_payments_subscription_cycle_paid_uidx[\s\S]*?WHERE[\s\S]*?status = 'paid'/i));
 check('Webhook evidence stores normalized verification facts, not raw payloads',
   has(/verification_status text NOT NULL DEFAULT 'unverified'/i) &&
   has(/verified_amount_minor bigint/i) && has(/verified_account_reference text/i));

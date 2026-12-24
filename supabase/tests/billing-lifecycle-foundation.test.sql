@@ -123,6 +123,13 @@ SELECT is(
   'failed checkout can be retried with one active attempt'
 );
 
+SELECT is(
+  (SELECT checkout_reference FROM public.billing_payments
+   WHERE id = 'a3000000-0000-4000-8000-000000000002'),
+  'bf-lifecycle-retry-checkout',
+  'retry uses a new checkout reference'
+);
+
 UPDATE public.billing_payments
 SET status = 'paid'
 WHERE id = 'a3000000-0000-4000-8000-000000000002';

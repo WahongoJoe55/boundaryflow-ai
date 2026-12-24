@@ -3588,7 +3588,7 @@ async function bfRunServerAIAnalysis(agreement,message){
   const analysisId=bfAnalysisId();
   const result=await window.bfInvokeScopeAI({
     agreement_text:agreement,client_message:message,
-    analysis_local_id:analysisId,idempotency_key:bfNewAnalysisId()
+    analysis_local_id:analysisId,idempotency_key:analysisId
   });
   window.rows=bfMapServerAIResult(result);
   window.bfReasoningV2=null;

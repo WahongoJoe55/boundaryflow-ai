@@ -84,7 +84,7 @@ SELECT throws_ok(
 );
 
 SELECT throws_ok(
-  $INSERT INTO public.billing_payments (
+  $$INSERT INTO public.billing_payments (
       user_id, subscription_id, provider, checkout_reference, amount_minor,
       currency, status, plan_key, plan_version, billing_interval,
       billing_cycle_key, billing_period_start, billing_period_end
@@ -93,7 +93,7 @@ SELECT throws_ok(
       'a2000000-0000-4000-8000-000000000001',
       'manual', 'bf-lifecycle-duplicate-active', 100, 'USD', 'pending',
       'lifecycle_test', 1, 'month', 'test-cycle-2026-12', now(), now() + interval '30 days'
-    )$,
+    )$$,
   '23505', NULL,
   'a second active checkout for the same cycle is rejected'
 );
@@ -128,7 +128,7 @@ SET status = 'paid'
 WHERE id = 'a3000000-0000-4000-8000-000000000002';
 
 SELECT throws_ok(
-  $INSERT INTO public.billing_payments (
+  $$INSERT INTO public.billing_payments (
       user_id, subscription_id, provider, checkout_reference, amount_minor,
       currency, status, plan_key, plan_version, billing_interval,
       billing_cycle_key, billing_period_start, billing_period_end
@@ -137,7 +137,7 @@ SELECT throws_ok(
       'a2000000-0000-4000-8000-000000000001',
       'manual', 'bf-lifecycle-duplicate-paid', 100, 'USD', 'paid',
       'lifecycle_test', 1, 'month', 'test-cycle-2026-12', now(), now() + interval '30 days'
-    )$,
+    )$$,
   '23505', NULL,
   'only one paid payment can settle a subscription cycle'
 );

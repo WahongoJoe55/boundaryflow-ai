@@ -284,7 +284,7 @@ body:not(.bf-authenticated).bf-show-auth .bf-auth-back{display:inline-flex}
       <div class="bf-kicker"><span></span> CLARITY FOR THE WORK YOU AGREED TO DO</div>
       <h1 id="bfLandingTitle">“Just one more thing.”<br><em>Until it becomes ten.</em></h1>
       <p class="bf-hero-lede">Scope creep rarely arrives as a big announcement. It slips into ordinary client messages. BoundaryFlow helps you compare each request with the scope you agreed — so you can see what fits, what needs a conversation, and what to say next.</p>
-      <div class="bf-hero-actions"><button type="button" class="bf-primary-cta" data-bf-open-auth>Bring clarity to your next client request <span aria-hidden="true">→</span></button><a class="bf-text-link" href="#bfHowItWorks">See how it works <span aria-hidden="true">↓</span></a></div>
+      <div class="bf-hero-actions"><button type="button" class="bf-primary-cta" data-bf-open-auth>Sign in to BoundaryFlow <span aria-hidden="true">→</span></button><a class="bf-text-link" href="#bfHowItWorks">See how it works <span aria-hidden="true">↓</span></a></div>
       <div class="bf-hero-proof"><span class="bf-proof-check">✓</span> Evidence-led decisions <i></i> Your judgement stays in control</div>
     </div>
     <div class="bf-hero-visual" aria-label="Illustrative BoundaryFlow analysis preview">
@@ -346,7 +346,7 @@ body:not(.bf-authenticated).bf-show-auth .bf-auth-back{display:inline-flex}
     </div>
   </section>
 
-  <section class="bf-final-cta"><div class="bf-final-orbit"></div><span class="bf-section-kicker">YOUR NEXT CLIENT REQUEST IS COMING</span><h2>Meet it with clarity.<br><em>Not guesswork.</em></h2><p>Bring the agreement. Bring the message. See the boundary before you respond.</p><button type="button" class="bf-primary-cta bf-final-button" data-bf-open-auth>Open BoundaryFlow <span aria-hidden="true">→</span></button><small>No automated decision replaces your judgement.</small></section>
+  <section class="bf-final-cta"><div class="bf-final-orbit"></div><span class="bf-section-kicker">YOUR NEXT CLIENT REQUEST IS COMING</span><h2>Meet it with clarity.<br><em>Not guesswork.</em></h2><p>Bring the agreement. Bring the message. See the boundary before you respond.</p><button type="button" class="bf-primary-cta bf-final-button" data-bf-open-auth>Sign in to BoundaryFlow <span aria-hidden="true">→</span></button><small>No automated decision replaces your judgement.</small></section>
 
   <footer class="bf-landing-footer"><a class="bf-landing-brand" href="#bfMarketingLanding"><span>Boundary<span>Flow</span> AI</span></a><span>© 2026 BoundaryFlow AI</span><span>Decision support, not legal advice.</span><a href="#bfTermsPanel" data-bf-policy="terms">Terms</a><a href="#bfPrivacyPanel" data-bf-policy="privacy">Privacy</a></footer>
 </section>
@@ -5368,8 +5368,8 @@ async function bfCloudDeleteQueuedRow(client,userId,id){
         document.body.classList.add('bf-show-auth');
         var heading=document.querySelector('.bf-login-heading h2');
         var sub=document.querySelector('.bf-login-heading p');
-        if(heading)heading.textContent='Your workspace is ready when you are';
-        if(sub)sub.textContent='Sign in to continue, or create your BoundaryFlow account.';
+        if(heading)heading.textContent='Sign in to your BoundaryFlow workspace';
+        if(sub)sub.textContent='New registrations are currently paused while final launch checks are completed.';
         var card=document.getElementById('bfCloudCard');
         if(card)card.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
         var email=document.getElementById('bfAuthEmail');

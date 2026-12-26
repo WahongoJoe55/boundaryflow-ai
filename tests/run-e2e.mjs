@@ -51,6 +51,47 @@ try{
   page.on('pageerror',e=>pageErrors.push(e.stack||e.message));
   const response=await page.goto('http://127.0.0.1:4174/index.html',{waitUntil:'domcontentloaded'});
   if(!response?.ok())throw new Error('Candidate application did not load.');
+  // Exercise the actual signed-out marketing and sign-in transition before entering
+  // the synthetic authenticated workspace used by the rest of this suite.
+  await page.evaluate(()=>document.body.classList.remove('bf-auth-checking'));
+  const signedOutLanding=await page.evaluate(()=>{
+    const landing=document.getElementById('bfMarketingLanding');
+    const cloud=document.getElementById('bfCloudCard');
+    const box=landing?.getBoundingClientRect();
+    return {
+      authenticated:document.body.classList.contains('bf-authenticated'),
+      visible:!!landing&&getComputedStyle(landing).display!=='none'&&!!box&&box.width>0&&box.height>0,
+      cloudHidden:!!cloud&&getComputedStyle(cloud).display==='none',
+      headline:landing?.querySelector('h1')?.innerText||'',
+      primaryCtas:landing?.querySelectorAll('[data-bf-open-auth]').length||0,
+      policyLinks:['bfTermsPanel','bfPrivacyPanel'].every(id=>!!document.getElementById(id))
+    };
+  });
+  check('Signed-out visitors see the integrated BoundaryFlow landing page instead of the sign-in card',
+    signedOutLanding.authenticated===false&&signedOutLanding.visible&&signedOutLanding.cloudHidden&&
+    signedOutLanding.headline.includes('Just one more thing')&&signedOutLanding.primaryCtas>=2,
+    JSON.stringify(signedOutLanding));
+  check('Landing page legal links resolve to the existing Terms and Privacy documents',
+    signedOutLanding.policyLinks,JSON.stringify(signedOutLanding));
+  await page.locator('#bfMarketingLanding [data-bf-open-auth]').first().click();
+  const authTransition=await page.evaluate(()=>{
+    const landing=document.getElementById('bfMarketingLanding'),cloud=document.getElementById('bfCloudCard');
+    return {
+      requested:document.body.classList.contains('bf-show-auth'),
+      landingHidden:getComputedStyle(landing).display==='none',
+      authVisible:getComputedStyle(cloud).display!=='none'&&cloud.getBoundingClientRect().height>0,
+      emailVisible:!!document.getElementById('bfAuthEmail')&&getComputedStyle(document.getElementById('bfAuthEmail')).display!=='none'
+    };
+  });
+  check('Primary landing-page CTA opens the existing sign-in/account access panel',
+    authTransition.requested&&authTransition.landingHidden&&authTransition.authVisible&&authTransition.emailVisible,
+    JSON.stringify(authTransition));
+  await page.locator('#bfCloudCard [data-bf-back-landing]').click();
+  const returnTransition=await page.evaluate(()=>{
+    const landing=document.getElementById('bfMarketingLanding'),cloud=document.getElementById('bfCloudCard');
+    return !document.body.classList.contains('bf-show-auth')&&getComputedStyle(landing).display!=='none'&&getComputedStyle(cloud).display==='none';
+  });
+  check('Sign-in panel provides a working route back to the landing page',returnTransition);
   // Enter the authenticated workspace presentation with a synthetic test identity; no real sign-in or cloud client is used.
   await page.evaluate(()=>{document.body.classList.remove('bf-auth-checking');document.body.classList.add('bf-authenticated')});
   await page.locator('#analyzeBtn').waitFor({state:'visible',timeout:10000});

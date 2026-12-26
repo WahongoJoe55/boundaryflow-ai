@@ -61,7 +61,7 @@ body.dark .toast{border:1px solid #46536a}body.dark .clarify-box textarea{backgr
 /* Authentication gate + polished branded entry screen. */
 body:not(.bf-authenticated){background:#e9edf2;min-height:100vh}
 body:not(.bf-authenticated) #jsStatus{display:none!important}
-body:not(.bf-authenticated) .wrap > :not(#bfCloudCard){display:none!important}
+body:not(.bf-authenticated) .wrap > :not(#bfCloudCard):not(#bfPolicyCentre):not(#bfMarketingLanding){display:none!important}
 body:not(.bf-authenticated) .wrap > #bfPolicyCentre{display:block!important;max-width:960px;margin:0 auto 18px!important}
 body:not(.bf-authenticated) .wrap{max-width:1060px;padding:clamp(18px,4vw,44px) 18px 40px}
 body:not(.bf-authenticated) #bfCloudCard{max-width:960px;margin:clamp(12px,5vh,56px) auto!important;padding:0!important;overflow:hidden;border:1px solid #dce7f5!important;border-radius:26px!important;box-shadow:0 28px 80px #183b6818;background:#fff;display:grid;grid-template-columns:minmax(0,.88fr) minmax(0,1.12fr);gap:0}
@@ -220,10 +220,135 @@ body.dark.bf-authenticated #bfCloudCard #bfCloudStatus.pending{background:#48272
 .bf-password-toggle svg{display:block;width:19px;height:19px;pointer-events:none}
 body.dark .bf-password-toggle{color:#b7c5d8}
 body.dark .bf-password-toggle:hover{background:#303b4d;color:#fff}
+
+/* Integrated BoundaryFlow landing experience — signed-out visitors only. */
+body:not(.bf-authenticated) .wrap > :not(#bfCloudCard):not(#bfPolicyCentre):not(#bfMarketingLanding){display:none!important}
+body:not(.bf-authenticated):not(.bf-show-auth) #bfCloudCard{display:none!important}
+body:not(.bf-authenticated).bf-show-auth #bfMarketingLanding{display:none!important}
+body:not(.bf-authenticated):not(.bf-show-auth) #bfMarketingLanding{display:block!important}
+body:not(.bf-authenticated).bf-show-auth #bfCloudCard{display:grid!important}
+#bfMarketingLanding{--bf-ink:#172943;--bf-muted:#64758d;--bf-blue:#2469c9;--bf-cyan:#78e0ef;color:var(--bf-ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;overflow:hidden;background:#f7f9fc;border:1px solid #e2e8f1;border-radius:22px;margin:0 auto 24px;max-width:1160px;box-shadow:0 18px 55px #1a35510a}
+#bfMarketingLanding *{box-sizing:border-box}
+.bf-landing-nav{height:76px;padding:0 clamp(20px,5vw,58px);display:flex;align-items:center;justify-content:space-between;background:#fff;border-bottom:1px solid #edf1f6}
+.bf-landing-brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:#152747;font-weight:850;font-size:20px;letter-spacing:-.8px}
+.bf-landing-brand>svg{width:35px;height:35px;flex:0 0 35px}.bf-landing-brand span span{color:#247bd1}
+.bf-landing-nav nav{display:flex;align-items:center;gap:clamp(14px,2.7vw,34px)}.bf-landing-nav nav a{font-size:12px;font-weight:700;color:#60728a;text-decoration:none}.bf-landing-nav nav a:hover,.bf-text-link:hover{color:#155fc2}
+.bf-nav-signin{border:1px solid #d9e3ef;background:#fff;color:#24456f;padding:10px 16px;border-radius:9px;font:750 12px system-ui;cursor:pointer}.bf-nav-signin:hover{border-color:#8cb3e7;background:#f5f9ff}
+.bf-landing-hero{position:relative;display:grid;grid-template-columns:minmax(0,.91fr) minmax(0,1.09fr);gap:clamp(28px,4vw,56px);align-items:center;padding:clamp(46px,6.4vw,82px) clamp(22px,5.5vw,66px) 70px;background:radial-gradient(ellipse at 83% 45%,#e5f1ff 0,transparent 39%),linear-gradient(145deg,#fff 0%,#f8fbff 66%,#f0f7ff 100%)}
+.bf-kicker,.bf-section-kicker{font-size:10px;letter-spacing:.16em;font-weight:850;color:#2868b7}.bf-kicker{display:flex;align-items:center;gap:9px}.bf-kicker>span{width:7px;height:7px;background:#2d82d6;border-radius:50%;box-shadow:0 0 0 4px #2d82d61c}
+.bf-hero-copy h1{font-size:clamp(38px,5.3vw,66px);line-height:1.035;letter-spacing:-2.8px;margin:22px 0 20px;color:#142b4a;font-weight:850}.bf-hero-copy h1 em,.bf-section-intro h2 em,.bf-proof-copy h2 em,.bf-landing-faq h2 em,.bf-final-cta h2 em{font-style:normal;color:#2778c9}
+.bf-hero-lede{font-size:15px;line-height:1.8;color:#60718a;max-width:500px;margin:0}
+.bf-hero-actions{display:flex;align-items:center;gap:22px;flex-wrap:wrap;margin-top:28px}.bf-primary-cta{display:inline-flex;align-items:center;justify-content:center;gap:16px;padding:15px 19px;border:0;border-radius:11px;background:linear-gradient(105deg,#155fc2,#1687c9);color:#fff;font:800 13px system-ui;box-shadow:0 9px 22px #176bc333;cursor:pointer;transition:transform .18s,box-shadow .18s}.bf-primary-cta:hover{transform:translateY(-2px);box-shadow:0 13px 26px #176bc344}.bf-primary-cta span{font-size:18px;line-height:10px}.bf-text-link{font-size:12px;font-weight:800;color:#395b82;text-decoration:none}.bf-text-link span{margin-left:4px}
+.bf-hero-proof{display:flex;align-items:center;gap:9px;margin-top:25px;color:#6d7e94;font-size:10px;font-weight:650}.bf-proof-check{display:grid;place-items:center;width:17px;height:17px;border-radius:50%;background:#e0f4e8;color:#1c8750;font-size:11px}.bf-hero-proof i,.bf-landing-strip i{width:3px;height:3px;border-radius:50%;background:#a7b4c4}
+.bf-hero-visual{position:relative;min-width:0;padding:8px 0}.bf-visual-glow{position:absolute;inset:8% -8% 8% 2%;background:linear-gradient(140deg,#c6e4ff,#c3f0f3);filter:blur(45px);opacity:.55;border-radius:50%}
+.bf-product-window{position:relative;z-index:1;background:#fff;border:1px solid #dce6f2;border-radius:17px;overflow:hidden;box-shadow:0 24px 60px #19395a21;transform:perspective(1200px) rotateY(-3deg) rotateX(1deg)}
+.bf-window-top{height:48px;padding:0 17px;display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #e9eef5;background:#fff}.bf-window-brand{font-size:11px;font-weight:850;color:#1d3556;display:flex;align-items:center;gap:7px}.bf-window-mark{display:grid;place-items:center;width:21px;height:21px;border-radius:6px;background:linear-gradient(145deg,#8be9ff,#4389ff);color:#123b77;font-weight:900}.bf-window-ai{color:#247bd1}.bf-window-state{font-size:9px;color:#72849a;display:flex;align-items:center;gap:6px}.bf-window-state b{width:6px;height:6px;background:#39a878;border-radius:50%}
+.bf-window-content{padding:19px 20px 14px}.bf-preview-heading{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.bf-preview-overline{font-size:8px;letter-spacing:.14em;color:#8292a6;font-weight:850}.bf-preview-heading h3{font-size:17px;letter-spacing:-.4px;margin:3px 0 0;color:#1c3454}.bf-preview-tag{font-size:8px;padding:5px 8px;border-radius:99px;background:#f1f5fa;color:#708198;font-weight:750}
+.bf-preview-inputs{display:grid;grid-template-columns:1fr 1fr;gap:9px}.bf-preview-input{padding:11px 12px;border:1px solid #e3eaf2;border-radius:9px;background:#fbfcfe;min-width:0}.bf-input-label{display:flex;align-items:center;gap:6px;font-size:8px;letter-spacing:.1em;color:#637891;font-weight:850}.bf-mini-icon{color:#347bc0;font-size:13px}.bf-preview-input p{font-size:10px;line-height:1.55;color:#43556d;margin:8px 0 0}.bf-quote-line{font-size:9px;line-height:1.45;color:#2464a5;background:#eef6ff;border-left:2px solid #4a8ed1;padding:7px 8px;margin-top:8px;border-radius:0 5px 5px 0}
+.bf-preview-result{margin-top:11px;border:1px solid #dce7f2;border-radius:10px;padding:12px;background:#fff}.bf-result-top{display:flex;align-items:center;justify-content:space-between;gap:8px}.bf-result-label,.bf-result-evidence>span,.bf-result-response>span{font-size:8px;letter-spacing:.1em;color:#7b8ca1;font-weight:850}.bf-result-confidence{font-size:8px;letter-spacing:.04em;color:#25845a;background:#e8f7ee;border-radius:99px;padding:5px 7px;font-weight:850}.bf-result-decision{display:flex;align-items:center;gap:8px;margin:9px 0 10px}.bf-decision-dot{width:8px;height:8px;border-radius:50%;background:#d98a30;box-shadow:0 0 0 4px #fff0dc}.bf-result-decision strong{font-size:13px;color:#a35a0b}.bf-risk-label{margin-left:auto;font-size:8px;color:#8a6b45;background:#fff6e9;padding:5px 7px;border-radius:99px}
+.bf-result-evidence{padding:9px 10px;border-radius:7px;background:#f4f8fd}.bf-result-evidence p{font-size:10px;color:#285d91;font-weight:700;margin:5px 0 0;line-height:1.4}.bf-result-response{margin-top:10px}.bf-result-response p{font-size:9px;line-height:1.55;color:#53647a;margin:5px 0 0}.bf-window-foot{display:flex;justify-content:space-between;gap:8px;margin-top:12px;color:#8291a4;font-size:8px}.bf-window-foot span:first-child{font-weight:750;color:#4f6f91}
+.bf-floating-note{position:absolute;z-index:2;right:-15px;bottom:-17px;display:flex;align-items:center;gap:10px;padding:12px 14px;border:1px solid #dfe9f3;border-radius:11px;background:#fff;box-shadow:0 10px 28px #1c3e5b1c}.bf-floating-note>span{display:grid;place-items:center;width:27px;height:27px;border-radius:8px;background:#e9f5ff;color:#2679c4}.bf-floating-note b,.bf-floating-note small{display:block}.bf-floating-note b{font-size:10px;color:#27415f}.bf-floating-note small{font-size:8px;color:#8090a4;margin-top:3px}
+.bf-landing-strip{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:18px clamp(22px,5.5vw,66px);background:#fff;border-top:1px solid #edf1f6;border-bottom:1px solid #edf1f6}.bf-landing-strip>span{font-size:9px;letter-spacing:.13em;color:#8292a6;font-weight:850}.bf-landing-strip>div{display:flex;align-items:center;gap:16px;flex-wrap:wrap}.bf-landing-strip b{font-size:10px;color:#52667f}
+.bf-section{padding:76px clamp(22px,6vw,72px)}.bf-section-intro{max-width:620px}.bf-section-intro h2,.bf-proof-copy h2,.bf-landing-faq h2{font-size:clamp(29px,3.6vw,43px);line-height:1.12;letter-spacing:-1.6px;color:#193453;margin:15px 0}.bf-section-intro>p{font-size:13px;line-height:1.8;color:#718198;max-width:550px}.bf-problem-section{background:#f7f9fc}.bf-problem-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:34px}.bf-problem-card{padding:22px 21px;background:#fff;border:1px solid #e4eaf2;border-radius:12px;min-height:175px}.bf-problem-number{font-size:10px;color:#2b7ac4;font-weight:850;letter-spacing:.12em}.bf-problem-card h3{font-size:15px;line-height:1.35;color:#203b5c;margin:16px 0 8px;letter-spacing:-.3px}.bf-problem-card p{font-size:11px;line-height:1.7;color:#718198;margin:0}
+.bf-how-section{background:#fff}.bf-centered{text-align:center;margin:0 auto}.bf-centered>p{margin-left:auto;margin-right:auto}.bf-steps-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:38px}.bf-how-card{padding:20px 17px;border:1px solid #e2eaf3;border-radius:12px;background:linear-gradient(160deg,#fff,#f8fbff);min-height:180px}.bf-how-icon{display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:#eaf4ff;color:#236db8;font-size:10px;font-weight:900}.bf-how-card h3{font-size:13px;color:#203c5c;margin:17px 0 8px}.bf-how-card p{font-size:10px;line-height:1.75;color:#72839a;margin:0}
+.bf-proof-section{display:grid;grid-template-columns:1.1fr .9fr;gap:38px;align-items:center;padding:72px clamp(22px,6vw,72px);background:linear-gradient(125deg,#edf5ff,#f7fbff)}.bf-proof-copy h2{margin-top:14px}.bf-proof-copy>p{font-size:12px;line-height:1.8;color:#6c7e94;max-width:520px}.bf-proof-copy ul{list-style:none;padding:0;margin:22px 0 0;display:grid;gap:11px}.bf-proof-copy li{display:flex;gap:9px;align-items:flex-start;color:#405975;font-size:11px;line-height:1.5}.bf-proof-copy li span{color:#23895b;font-weight:900}
+.bf-principle-card{padding:34px 30px;border-radius:16px;background:linear-gradient(145deg,#102a56,#174e91 65%,#137eae);color:#fff;box-shadow:0 18px 38px #153f702b;position:relative;overflow:hidden}.bf-principle-card:after{content:"";position:absolute;width:260px;height:260px;border:1px solid #ffffff24;border-radius:50%;right:-150px;bottom:-160px;box-shadow:0 0 0 25px #ffffff08,0 0 0 52px #ffffff06}.bf-principle-mark{font-family:Georgia,serif;font-size:60px;line-height:.7;color:#75dff0}.bf-principle-card blockquote{font-size:clamp(24px,3vw,33px);line-height:1.18;letter-spacing:-1px;font-weight:800;margin:16px 0}.bf-principle-card blockquote em{font-style:normal;color:#7de2f1}.bf-principle-card p{font-size:11px;color:#d4e5f8;line-height:1.7}.bf-principle-rule{height:1px;background:#ffffff35;margin:24px 0 13px}.bf-principle-card>span{font-size:8px;letter-spacing:.15em;color:#c2d9f3;font-weight:850}
+.bf-landing-faq{display:grid;grid-template-columns:.75fr 1.25fr;gap:48px;padding:72px clamp(22px,6vw,72px);background:#fff}.bf-landing-faq h2{font-size:34px}.bf-faq-list details{padding:16px 0;border-bottom:1px solid #e8edf3}.bf-faq-list details:first-child{border-top:1px solid #e8edf3}.bf-faq-list summary{cursor:pointer;list-style:none;position:relative;padding-right:30px;font-size:12px;color:#2b4563;font-weight:800}.bf-faq-list summary::-webkit-details-marker{display:none}.bf-faq-list summary:after{content:"+";position:absolute;right:2px;top:-4px;font-size:20px;color:#2b79c4;font-weight:400}.bf-faq-list details[open] summary:after{content:"−"}.bf-faq-list details p{font-size:11px;line-height:1.75;color:#718198;margin:11px 25px 0 0}
+.bf-final-cta{position:relative;overflow:hidden;text-align:center;padding:72px 22px 68px;background:linear-gradient(125deg,#102a56,#174e91 58%,#137eae);color:#fff}.bf-final-cta .bf-section-kicker{color:#9cdef2}.bf-final-cta h2{position:relative;font-size:clamp(34px,4.4vw,50px);line-height:1.08;letter-spacing:-1.8px;margin:16px 0;color:#fff}.bf-final-cta h2 em{color:#8ce8f1}.bf-final-cta>p{position:relative;color:#d4e5f8;font-size:12px;line-height:1.7}.bf-final-orbit{position:absolute;width:450px;height:450px;border:1px solid #ffffff20;border-radius:50%;top:-320px;left:calc(50% - 225px);box-shadow:0 0 0 35px #ffffff08,0 0 0 75px #ffffff05}.bf-final-button{position:relative;margin-top:16px;background:#fff;color:#174e91;box-shadow:0 9px 22px #001c3a44}.bf-final-button:hover{box-shadow:0 13px 28px #001c3a55}.bf-final-cta>small{position:relative;display:block;margin-top:14px;color:#c2d9f3;font-size:9px}
+.bf-landing-footer{display:flex;align-items:center;justify-content:center;gap:20px;flex-wrap:wrap;padding:22px;background:#fff;color:#8291a4;font-size:9px}.bf-landing-footer .bf-landing-brand{font-size:13px}.bf-landing-footer a:not(.bf-landing-brand){color:#60758e;text-decoration:none;font-weight:750}
+body:not(.bf-authenticated).bf-show-auth #bfCloudCard{margin:clamp(12px,5vh,56px) auto!important}
+body:not(.bf-authenticated).bf-show-auth .bf-auth-back{display:inline-flex}
+.bf-auth-back{display:none;align-self:flex-start;border:0;background:transparent;color:#286bb1;font:750 11px system-ui;padding:0;margin:0 0 15px;cursor:pointer}
+@media(max-width:900px){.bf-landing-hero{grid-template-columns:1fr;gap:38px}.bf-hero-copy{max-width:690px}.bf-hero-visual{max-width:690px;width:100%;margin:auto}.bf-product-window{transform:none}.bf-steps-grid{grid-template-columns:repeat(2,1fr)}.bf-proof-section{grid-template-columns:1fr}.bf-principle-card{max-width:540px;width:100%;margin:auto}.bf-landing-faq{grid-template-columns:1fr;gap:14px}}
+@media(max-width:600px){#bfMarketingLanding{border-radius:14px}.bf-landing-nav{height:65px;padding:0 16px}.bf-landing-brand{font-size:17px}.bf-landing-brand>svg{width:30px;height:30px}.bf-landing-nav nav{gap:12px}.bf-landing-nav nav a{display:none}.bf-nav-signin{padding:8px 12px}.bf-landing-hero{padding:42px 18px 52px}.bf-hero-copy h1{font-size:43px;letter-spacing:-2px}.bf-hero-lede{font-size:13px}.bf-hero-actions{align-items:flex-start;gap:16px;flex-direction:column}.bf-primary-cta{width:100%;font-size:11px;padding:14px 12px}.bf-hero-proof{flex-wrap:wrap;font-size:9px}.bf-window-content{padding:14px 12px 12px}.bf-window-top{padding:0 12px}.bf-preview-inputs{grid-template-columns:1fr}.bf-preview-input{padding:9px}.bf-floating-note{right:5px;bottom:-24px;padding:9px}.bf-landing-strip{align-items:flex-start;flex-direction:column;padding:17px 18px;gap:12px}.bf-landing-strip>div{gap:10px}.bf-landing-strip b{font-size:9px}.bf-section{padding:54px 18px}.bf-section-intro h2,.bf-proof-copy h2{font-size:32px}.bf-problem-grid{grid-template-columns:1fr}.bf-problem-card{min-height:0}.bf-steps-grid{grid-template-columns:1fr 1fr;gap:8px}.bf-how-card{padding:15px 12px;min-height:190px}.bf-how-card p{font-size:10px}.bf-proof-section{padding:52px 18px;gap:26px}.bf-principle-card{padding:27px 22px}.bf-landing-faq{padding:52px 18px}.bf-landing-faq h2{font-size:31px}.bf-final-cta{padding:58px 18px}.bf-landing-footer{gap:12px 17px;padding:18px 12px}.bf-landing-footer .bf-landing-brand{width:100%;justify-content:center}}
+@media(prefers-reduced-motion:reduce){.bf-primary-cta{transition:none}.bf-primary-cta:hover{transform:none}}
+
 </style><!-- BoundaryFlow candidate: internal request-language diagnostics are not rendered in client-facing results. Previous build lineage: v87 production candidate;  v86 security hardening plus 25/30-minute idle sign-out and clarified local workspace controls. -->
 </head><body class="bf-auth-checking"><div class="wrap">
 <div class="topbar"><div class="brand bf-app-brand"><svg class="bf-app-mark" viewBox="0 0 64 64" role="img" aria-label="BoundaryFlow AI logo"><defs><linearGradient id="bfAppLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be9ff"/><stop offset="1" stop-color="#4389ff"/></linearGradient></defs><path d="M32 3 56 12v17c0 15.5-9.5 25.7-24 32C17.5 54.7 8 44.5 8 29V12Z" fill="url(#bfAppLogoGrad)"/><path d="M17 25c7-8 13-8 20-2s10 5 14 1M15 35c8-8 14-8 21-2s10 5 14 1M18 44c7-6 12-6 18-1" fill="none" stroke="#123b77" stroke-width="3.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#fff"/></svg><span class="bf-app-wordmark">Boundary<span>Flow</span> AI</span> </div><button class="btn secondary theme-btn" id="themeBtn" type="button" aria-label="Toggle light and dark mode">☾ Dark mode</button></div>
 <div class="hero"><div class="eyebrow">BOUNDARYFLOW AI</div><h1>Know what the client is actually asking for.</h1><p class="sub">Turn a client message and agreed scope into clear, evidence-backed boundary decisions — then communicate them professionally.</p><div class="workflow"><span class="step active">1 · Analyze</span><span class="arrow">→</span><span class="step">2 · Explain</span><span class="arrow">→</span><span class="step">3 · Respond</span><span class="arrow">→</span><span class="step">4 · Save</span></div></div>
+
+<section id="bfMarketingLanding" aria-labelledby="bfLandingTitle">
+  <header class="bf-landing-nav">
+    <a class="bf-landing-brand" href="#" aria-label="BoundaryFlow AI home">
+      <svg viewBox="0 0 64 64" role="img" aria-hidden="true"><defs><linearGradient id="bfLandingLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be9ff"/><stop offset="1" stop-color="#4389ff"/></linearGradient></defs><path d="M32 3 56 12v17c0 15.5-9.5 25.7-24 32C17.5 54.7 8 44.5 8 29V12Z" fill="url(#bfLandingLogoGrad)"/><path d="M17 25c7-8 13-8 20-2s10 5 14 1M15 35c8-8 14-8 21-2s10 5 14 1M18 44c7-6 12-6 18-1" fill="none" stroke="#123b77" stroke-width="3.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#fff"/></svg>
+      <span>Boundary<span>Flow</span> AI</span>
+    </a>
+    <nav aria-label="Main navigation"><a href="#bfHowItWorks">How it works</a><a href="#bfWhyItMatters">Why BoundaryFlow</a><button type="button" class="bf-nav-signin" data-bf-open-auth>Sign in</button></nav>
+  </header>
+
+  <section class="bf-landing-hero">
+    <div class="bf-hero-copy">
+      <div class="bf-kicker"><span></span> CLARITY FOR THE WORK YOU AGREED TO DO</div>
+      <h1 id="bfLandingTitle">“Just one more thing.”<br><em>Until it becomes ten.</em></h1>
+      <p class="bf-hero-lede">Scope creep rarely arrives as a big announcement. It slips into ordinary client messages. BoundaryFlow helps you compare each request with the scope you agreed — so you can see what fits, what needs a conversation, and what to say next.</p>
+      <div class="bf-hero-actions"><button type="button" class="bf-primary-cta" data-bf-open-auth>Bring clarity to your next client request <span aria-hidden="true">→</span></button><a class="bf-text-link" href="#bfHowItWorks">See how it works <span aria-hidden="true">↓</span></a></div>
+      <div class="bf-hero-proof"><span class="bf-proof-check">✓</span> Evidence-led decisions <i></i> Your judgement stays in control</div>
+    </div>
+    <div class="bf-hero-visual" aria-label="Illustrative BoundaryFlow analysis preview">
+      <div class="bf-visual-glow"></div>
+      <div class="bf-product-window">
+        <div class="bf-window-top"><div class="bf-window-brand"><span class="bf-window-mark">B</span> BoundaryFlow <span class="bf-window-ai">AI</span></div><span class="bf-window-state"><b></b> Analysis preview</span></div>
+        <div class="bf-window-content">
+          <div class="bf-preview-heading"><div><span class="bf-preview-overline">PROJECT REVIEW</span><h3>Website refresh</h3></div><span class="bf-preview-tag">Sample project</span></div>
+          <div class="bf-preview-inputs">
+            <div class="bf-preview-input"><span class="bf-input-label"><span class="bf-mini-icon">▤</span> AGREED SCOPE</span><p>Five static pages and one contact form. One consolidated revision round.</p><div class="bf-quote-line">“Additional pages require written approval.”</div></div>
+            <div class="bf-preview-input"><span class="bf-input-label"><span class="bf-mini-icon">✉</span> CLIENT MESSAGE</span><p>“The site is looking great. Could we add one more page for the new service?”</p></div>
+          </div>
+          <div class="bf-preview-result">
+            <div class="bf-result-top"><span class="bf-result-label">BOUNDARYFLOW ASSESSMENT</span><span class="bf-result-confidence">HIGH CONFIDENCE</span></div>
+            <div class="bf-result-decision"><span class="bf-decision-dot"></span><strong>Likely additional</strong><span class="bf-risk-label">Review before agreeing</span></div>
+            <div class="bf-result-evidence"><span>SUPPORTING EVIDENCE</span><p>“Additional pages require written approval.”</p></div>
+            <div class="bf-result-response"><span>RESPONSE DIRECTION</span><p>“Happy to help with the new service page. The agreed scope covers five pages, so this would be an additional page. I can confirm the next steps once we agree on the change.”</p></div>
+          </div>
+          <div class="bf-window-foot"><span>◈ The engine thinks. The freelancer decides.</span><span>Illustrative example</span></div>
+        </div>
+      </div>
+      <div class="bf-floating-note"><span>✦</span><div><b>Evidence before assumptions</b><small>See the reason behind the assessment.</small></div></div>
+    </div>
+  </section>
+
+  <div class="bf-landing-strip"><span>MADE FOR INDEPENDENT PROFESSIONALS</span><div><b>Freelancers</b><i></i><b>Consultants</b><i></i><b>Creative studios</b><i></i><b>Service providers</b></div></div>
+
+  <section id="bfWhyItMatters" class="bf-section bf-problem-section">
+    <div class="bf-section-intro"><span class="bf-section-kicker">THE MOMENT THAT COSTS YOU</span><h2>The work is one thing.<br><em>Knowing where it ends is another.</em></h2><p>You want to keep a good client relationship. You also need to protect your time, your agreement and the value of your work.</p></div>
+    <div class="bf-problem-grid">
+      <article class="bf-problem-card"><span class="bf-problem-number">01</span><h3>The agreement is somewhere in the thread.</h3><p>You remember what was agreed — but finding the exact wording takes time, especially when the project has evolved.</p></article>
+      <article class="bf-problem-card"><span class="bf-problem-number">02</span><h3>The request sounds small.</h3><p>“A quick extra page” can still be new work. The message alone does not tell you whether it was included.</p></article>
+      <article class="bf-problem-card"><span class="bf-problem-number">03</span><h3>You need the right words.</h3><p>You want to be clear without sounding defensive, damaging trust or agreeing to something you did not price.</p></article>
+    </div>
+  </section>
+
+  <section id="bfHowItWorks" class="bf-section bf-how-section">
+    <div class="bf-section-intro bf-centered"><span class="bf-section-kicker">A CLEARER WAY TO RESPOND</span><h2>From “Can you just…”<br><em>to a decision you can explain.</em></h2><p>BoundaryFlow brings the agreed scope and the latest client request into one focused review.</p></div>
+    <div class="bf-steps-grid">
+      <article class="bf-how-card"><span class="bf-how-icon">01</span><h3>Bring the context</h3><p>Paste the relevant agreed scope and the client’s message. Keep the decision grounded in the information you provide.</p></article>
+      <article class="bf-how-card"><span class="bf-how-icon">02</span><h3>See the boundary</h3><p>Review each request as likely included, likely additional, a scope conflict, conditional or something that needs clarification.</p></article>
+      <article class="bf-how-card"><span class="bf-how-icon">03</span><h3>Understand the why</h3><p>See supporting wording, missing information, confidence and boundary risk — not just a label.</p></article>
+      <article class="bf-how-card"><span class="bf-how-icon">04</span><h3>Choose your response</h3><p>Use a professional draft as a starting point, make the final call and save the analysis in your workspace.</p></article>
+    </div>
+  </section>
+
+  <section class="bf-proof-section">
+    <div class="bf-proof-copy"><span class="bf-section-kicker">NOT ANOTHER GENERIC CHATBOT</span><h2>Don’t just get an answer.<br><em>Understand the boundary.</em></h2><p>BoundaryFlow is designed around the relationship between what was agreed and what is being requested now. It separates evidence from assumptions and makes uncertainty visible.</p><ul><li><span>✓</span> Supporting wording you can check against the source</li><li><span>✓</span> Client claims kept separate from documented evidence</li><li><span>✓</span> Confidence and boundary risk shown separately</li><li><span>✓</span> Response drafts you can review and edit</li></ul></div>
+    <div class="bf-principle-card"><div class="bf-principle-mark">“</div><blockquote>The engine thinks.<br><em>The freelancer decides.</em></blockquote><p>BoundaryFlow supports your judgement. It does not replace it.</p><div class="bf-principle-rule"></div><span>YOUR WORK. YOUR AGREEMENT. YOUR CALL.</span></div>
+  </section>
+
+  <section class="bf-landing-faq">
+    <div><span class="bf-section-kicker">GOOD TO KNOW</span><h2>Clear answers.<br><em>No fine-print surprises.</em></h2></div>
+    <div class="bf-faq-list">
+      <details><summary>Does BoundaryFlow decide whether a client is wrong?</summary><p>No. It compares the information you provide, highlights evidence and uncertainty, and helps you consider a response. You make the final decision.</p></details>
+      <details><summary>Does it replace my contract or legal advice?</summary><p>No. BoundaryFlow is a decision-support and communication tool, not legal advice, contract verification or a substitute for reviewing your agreement.</p></details>
+      <details><summary>Do I need to connect my email or project tools?</summary><p>The current workflow is focused: you provide the relevant scope and client message directly in the application. Do not assume automatic integrations that are not shown in the product.</p></details>
+      <details><summary>Can it guarantee every assessment is correct?</summary><p>No automated assessment can guarantee that. BoundaryFlow is designed to show its reasoning and make missing or conflicting information visible so you can review it.</p></details>
+    </div>
+  </section>
+
+  <section class="bf-final-cta"><div class="bf-final-orbit"></div><span class="bf-section-kicker">YOUR NEXT CLIENT REQUEST IS COMING</span><h2>Meet it with clarity.<br><em>Not guesswork.</em></h2><p>Bring the agreement. Bring the message. See the boundary before you respond.</p><button type="button" class="bf-primary-cta bf-final-button" data-bf-open-auth>Open BoundaryFlow <span aria-hidden="true">→</span></button><small>No automated decision replaces your judgement.</small></section>
+
+  <footer class="bf-landing-footer"><a class="bf-landing-brand" href="#bfMarketingLanding"><span>Boundary<span>Flow</span> AI</span></a><span>© 2026 BoundaryFlow AI</span><span>Decision support, not legal advice.</span><a href="#bfTermsPanel" data-bf-policy="terms">Terms</a><a href="#bfPrivacyPanel" data-bf-policy="privacy">Privacy</a></footer>
+</section>
+
 <div class="card" id="bfCloudCard" style="margin:14px 0;border:1px solid #b9c9e2">
   <section class="bf-login-brand" aria-label="BoundaryFlow AI brand">
     <div class="bf-logo-lockup"><svg class="bf-logo-mark" viewBox="0 0 64 64" role="img" aria-label="BoundaryFlow AI logo"><defs><linearGradient id="bfLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be9ff"/><stop offset="1" stop-color="#4389ff"/></linearGradient></defs><path d="M32 3 56 12v17c0 15.5-9.5 25.7-24 32C17.5 54.7 8 44.5 8 29V12Z" fill="url(#bfLogoGrad)"/><path d="M17 25c7-8 13-8 20-2s10 5 14 1M15 35c8-8 14-8 21-2s10 5 14 1M18 44c7-6 12-6 18-1" fill="none" stroke="#123b77" stroke-width="3.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#fff"/></svg><div><div class="bf-brand-name">Boundary<span>Flow</span> AI</div><div class="bf-brand-tag">Clarity at every boundary</div></div></div>
@@ -231,7 +356,7 @@ body.dark .bf-password-toggle:hover{background:#303b4d;color:#fff}
     <div class="bf-brand-foot">Private workspace · Evidence-led decisions · Built for professionals</div>
   </section>
   <section class="bf-login-main">
-    <div class="bf-login-heading"><h2>Welcome back</h2><p>Sign in to open your private professional workspace.</p></div>
+    <button type="button" class="bf-auth-back" data-bf-back-landing>← Back to overview</button><div class="bf-login-heading"><h2>Welcome back</h2><p>Sign in to open your private professional workspace.</p></div>
     <div id="bfCloudStatus" class="status-badge pending" role="status" aria-live="polite">Private workspace</div>
     <div id="bfTurnstileWrap" style="margin-top:12px;display:flex;justify-content:flex-start;min-height:0">
       <div id="bfTurnstileWidget" aria-label="Cloudflare security verification"></div>
@@ -5230,4 +5355,35 @@ async function bfCloudDeleteQueuedRow(client,userId,id){
 <details id="bfPrivacyPanel" style="margin-top:8px"><summary style="cursor:pointer;font-weight:700;padding:8px 0">Privacy Notice</summary><div class="note" style="line-height:1.65"><p><b>1. Information processed.</b> The service may process account information such as email address and authentication identifiers, workspace information such as project names and status, and content you submit such as agreements, client messages, analysis results and saved responses. Technical information may also be processed to maintain security, troubleshoot errors and operate the service.</p><p><b>2. Purpose.</b> Information is used to authenticate users, provide private workspaces, analyse submitted text, save and synchronise projects and analyses, maintain service security, troubleshoot issues and support the service.</p><p><b>3. Service providers.</b> The current application uses Supabase for authentication and cloud data storage. Any additional hosting, analytics, email, payment or AI-processing providers must be identified here before those services are enabled. Their roles, locations and applicable safeguards must be verified before launch.</p><p><b>4. Confidential and personal information.</b> Submit only information you are authorised to share and only what is reasonably necessary. Where possible, remove client names, contact details, signatures, financial account details and other sensitive information before analysis. Do not use BoundaryFlow as a secure repository for highly sensitive records unless the service expressly supports that use.</p><p><b>5. Sharing and access.</b> Workspace data should be accessible only to the authenticated account it belongs to and authorised service operators or processors as necessary to provide, secure and support the service. Account-isolation and access controls must be tested; this notice is not a certification that those controls have passed an independent audit.</p><p><b>6. Retention and deletion.</b> Data may remain in local browser storage and cloud storage while an account or saved record exists. Local history, drafts, agreements and analysis content are stored in browser localStorage and are not encrypted by BoundaryFlow; anyone with access to the browser profile or malicious same-origin script may be able to read them. Signing out does not erase these local copies. BoundaryFlow automatically signs out after 30 minutes without user activity, with a warning at 25 minutes; this protects the authenticated session but does not erase local copies. Use the Clear local workspace button only when you intentionally want to remove this account’s local History, drafts and autosaves from this browser; a typed confirmation is required. Unsynced work may be lost; cloud-saved records are not deleted by that action. Exact retention periods, backup deletion windows, account closure and data-subject request procedures must be confirmed and published before launch. Deleting a visible record may not immediately remove backup copies.</p><p><b>7. Security.</b> Reasonable technical and organisational safeguards are intended to protect information. No internet service can promise absolute security. Security controls, incident handling and breach-notification procedures must be documented and tested.</p><p><b>8. Your choices and rights.</b> Depending on applicable law, you may have rights to access, correct, delete or object to certain processing of your personal information. A working privacy contact and process for requests must be added before launch.</p><p><b>9. Changes and contact.</b> Material changes will be reflected in a dated notice. Insert the operator's legal name, privacy contact and complaint/escalation route before public launch.</p><p><b>Version:</b> Draft 0.1 · 2 November 2026. This notice must be checked against actual data flows, retention settings, subprocessors and applicable data-protection law before use with customers.</p></div></details></section>
 <div class="note" style="text-align:center;padding:12px 12px 26px">© 2026 BoundaryFlow AI · Proprietary product. No permission to copy, modify or redistribute this software is granted except under an express licence. Product ownership and third-party component rights remain subject to the applicable agreements and licences.</div>
 <!-- v87: Turnstile + inactivity sign-out + explicit local-data clearing. Secret key remains in Supabase. -->
+
+<script>
+(function(){
+  function wireBoundaryFlowLanding(){
+    document.addEventListener('click',function(event){
+      var open=event.target.closest('[data-bf-open-auth]');
+      if(open){
+        event.preventDefault();
+        document.body.classList.add('bf-show-auth');
+        var heading=document.querySelector('.bf-login-heading h2');
+        var sub=document.querySelector('.bf-login-heading p');
+        if(heading)heading.textContent='Your workspace is ready when you are';
+        if(sub)sub.textContent='Sign in to continue, or create your BoundaryFlow account.';
+        var card=document.getElementById('bfCloudCard');
+        if(card)card.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+        var email=document.getElementById('bfAuthEmail');
+        if(email&& !email.value)email.focus({preventScroll:true});
+      }
+      var back=event.target.closest('[data-bf-back-landing]');
+      if(back){
+        event.preventDefault();
+        document.body.classList.remove('bf-show-auth');
+        var landing=document.getElementById('bfMarketingLanding');
+        if(landing)landing.scrollIntoView({behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'});
+      }
+    });
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',wireBoundaryFlowLanding);else wireBoundaryFlowLanding();
+})();
+</script>
+
 </body></html>

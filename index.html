@@ -1,6 +1,6 @@
  <!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; frame-src https://challenges.cloudflare.com; upgrade-insecure-requests"><script>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data: https:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://challenges.cloudflare.com; media-src 'self' https://d2ol7oe51mr4n9.cloudfront.net; frame-src https://challenges.cloudflare.com; upgrade-insecure-requests"><script>
 (function(){
   // Read the saved workspace theme before first paint so the session-restoration
   // screen matches the user's current workspace theme. Signed-out auth screens
@@ -265,9 +265,27 @@ body:not(.bf-authenticated).bf-show-auth .bf-auth-back{display:inline-flex}
 @media(max-width:600px){#bfMarketingLanding{border-radius:14px}.bf-landing-nav{height:65px;padding:0 16px}.bf-landing-brand{font-size:17px}.bf-landing-brand>svg{width:30px;height:30px}.bf-landing-nav nav{gap:12px}.bf-landing-nav nav a{display:none}.bf-nav-signin{padding:8px 12px}.bf-landing-hero{padding:42px 18px 52px}.bf-hero-copy h1{font-size:43px;letter-spacing:-2px}.bf-hero-lede{font-size:13px}.bf-hero-actions{align-items:flex-start;gap:16px;flex-direction:column}.bf-primary-cta{width:100%;font-size:11px;padding:14px 12px}.bf-hero-proof{flex-wrap:wrap;font-size:9px}.bf-window-content{padding:14px 12px 12px}.bf-window-top{padding:0 12px}.bf-preview-inputs{grid-template-columns:1fr}.bf-preview-input{padding:9px}.bf-floating-note{right:5px;bottom:-24px;padding:9px}.bf-landing-strip{align-items:flex-start;flex-direction:column;padding:17px 18px;gap:12px}.bf-landing-strip>div{gap:10px}.bf-landing-strip b{font-size:9px}.bf-section{padding:54px 18px}.bf-section-intro h2,.bf-proof-copy h2{font-size:32px}.bf-problem-grid{grid-template-columns:1fr}.bf-problem-card{min-height:0}.bf-steps-grid{grid-template-columns:1fr 1fr;gap:8px}.bf-how-card{padding:15px 12px;min-height:190px}.bf-how-card p{font-size:10px}.bf-proof-section{padding:52px 18px;gap:26px}.bf-principle-card{padding:27px 22px}.bf-landing-faq{padding:52px 18px}.bf-landing-faq h2{font-size:31px}.bf-final-cta{padding:58px 18px}.bf-landing-footer{gap:12px 17px;padding:18px 12px}.bf-landing-footer .bf-landing-brand{width:100%;justify-content:center}}
 @media(prefers-reduced-motion:reduce){.bf-primary-cta{transition:none}.bf-primary-cta:hover{transform:none}}
 
+
+/* Product walkthrough: public landing embed and signed-in workspace shortcut. */
+.bf-topbar-actions{display:flex;align-items:center;gap:9px;flex-wrap:wrap;justify-content:flex-end}
+.bf-video-shortcut{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #cbd8ea;border-radius:9px;background:#fff;color:#245b9f;text-decoration:none;font-size:12px;font-weight:800;white-space:nowrap}
+.bf-video-shortcut:hover,.bf-video-open:hover{background:#edf5ff}
+.bf-video-section{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);align-items:center;gap:clamp(22px,4vw,48px);padding:clamp(30px,5vw,64px) clamp(20px,6vw,72px);background:linear-gradient(135deg,#eef5ff 0%,#f8fbff 55%,#eaf8fb 100%);border-top:1px solid #e3ebf5;border-bottom:1px solid #e3ebf5}
+.bf-video-copy h2{font-size:clamp(25px,3vw,36px);line-height:1.12;letter-spacing:-1px;margin:10px 0 12px;color:#172943}
+.bf-video-copy h2 em{font-style:normal;color:#286ac0}
+.bf-video-copy>p{font-size:14px;line-height:1.7;color:#5e7089;margin:0}
+.bf-video-points{padding:0;margin:17px 0 20px;list-style:none;display:grid;gap:9px}
+.bf-video-points li{font-size:12px;line-height:1.5;color:#405570}
+.bf-video-points li:before{content:"✓";font-weight:900;color:#16835c;margin-right:9px}
+.bf-video-open{display:inline-flex;align-items:center;padding:10px 13px;border-radius:9px;background:#fff;border:1px solid #cbd8ea;color:#245b9f;text-decoration:none;font-size:12px;font-weight:800}
+.bf-video-frame{min-width:0;padding:10px;background:#fff;border:1px solid #d9e3ef;border-radius:16px;box-shadow:0 18px 45px #183b6815}
+.bf-video-frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#101827;border-radius:10px}
+.bf-video-caption{display:flex;justify-content:space-between;gap:10px;padding:10px 3px 1px;color:#6b7c94;font-size:10px;font-weight:800;letter-spacing:.04em}
+@media(max-width:760px){.bf-video-section{grid-template-columns:1fr}.bf-topbar-actions{gap:6px}.bf-video-shortcut{padding:8px 9px;font-size:11px}}
+@media(max-width:420px){.bf-video-caption{font-size:9px;flex-wrap:wrap}.bf-topbar-actions{width:100%;justify-content:flex-end}}
 </style><!-- BoundaryFlow candidate: internal request-language diagnostics are not rendered in client-facing results. Previous build lineage: v87 production candidate;  v86 security hardening plus 25/30-minute idle sign-out and clarified local workspace controls. -->
 </head><body class="bf-auth-checking"><div class="wrap">
-<div class="topbar"><div class="brand bf-app-brand"><svg class="bf-app-mark" viewBox="0 0 64 64" role="img" aria-label="BoundaryFlow AI logo"><defs><linearGradient id="bfAppLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be9ff"/><stop offset="1" stop-color="#4389ff"/></linearGradient></defs><path d="M32 3 56 12v17c0 15.5-9.5 25.7-24 32C17.5 54.7 8 44.5 8 29V12Z" fill="url(#bfAppLogoGrad)"/><path d="M17 25c7-8 13-8 20-2s10 5 14 1M15 35c8-8 14-8 21-2s10 5 14 1M18 44c7-6 12-6 18-1" fill="none" stroke="#123b77" stroke-width="3.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#fff"/></svg><span class="bf-app-wordmark">Boundary<span>Flow</span> AI</span> </div><button class="btn secondary theme-btn" id="themeBtn" type="button" aria-label="Toggle light and dark mode">☾ Dark mode</button></div>
+<div class="topbar"><div class="brand bf-app-brand"><svg class="bf-app-mark" viewBox="0 0 64 64" role="img" aria-label="BoundaryFlow AI logo"><defs><linearGradient id="bfAppLogoGrad" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8be9ff"/><stop offset="1" stop-color="#4389ff"/></linearGradient></defs><path d="M32 3 56 12v17c0 15.5-9.5 25.7-24 32C17.5 54.7 8 44.5 8 29V12Z" fill="url(#bfAppLogoGrad)"/><path d="M17 25c7-8 13-8 20-2s10 5 14 1M15 35c8-8 14-8 21-2s10 5 14 1M18 44c7-6 12-6 18-1" fill="none" stroke="#123b77" stroke-width="3.5" stroke-linecap="round"/><circle cx="47" cy="17" r="4" fill="#fff"/></svg><span class="bf-app-wordmark">Boundary<span>Flow</span> AI</span> </div><div class="bf-topbar-actions"><a class="bf-video-shortcut" href="https://d2ol7oe51mr4n9.cloudfront.net/user_3OATvYGB2W3rccijgjRgdKUPrh0/2c39d92d-5e87-4a6d-9a8b-0d849b65d581.mp4" target="_blank" rel="noopener noreferrer" aria-label="Watch the BoundaryFlow product walkthrough in a new tab">▶ Product walkthrough</a><button class="btn secondary theme-btn" id="themeBtn" type="button" aria-label="Toggle light and dark mode">☾ Dark mode</button></div></div>
 <div class="hero"><div class="eyebrow">BOUNDARYFLOW AI</div><h1>Know what the client is actually asking for.</h1><p class="sub">Turn a client message and agreed scope into clear, evidence-backed boundary decisions — then communicate them professionally.</p><div class="workflow"><span class="step active">1 · Analyze</span><span class="arrow">→</span><span class="step">2 · Explain</span><span class="arrow">→</span><span class="step">3 · Respond</span><span class="arrow">→</span><span class="step">4 · Save</span></div></div>
 
 <section id="bfMarketingLanding" aria-labelledby="bfLandingTitle">
@@ -310,7 +328,24 @@ body:not(.bf-authenticated).bf-show-auth .bf-auth-back{display:inline-flex}
     </div>
   </section>
 
-  <div class="bf-landing-strip"><span>MADE FOR INDEPENDENT PROFESSIONALS</span><div><b>Freelancers</b><i></i><b>Consultants</b><i></i><b>Creative studios</b><i></i><b>Service providers</b></div></div>
+  <section id="bfProductWalkthrough" class="bf-video-section" aria-labelledby="bfVideoTitle">
+  <div class="bf-video-copy">
+    <span class="bf-section-kicker">SEE BOUNDARYFLOW IN ACTION</span>
+    <h2 id="bfVideoTitle">A clearer boundary in <em>about 90 seconds.</em></h2>
+    <p>Watch the real product flow: sign in, open your workspace, compare the agreed scope with a client request, and review the evidence-backed analysis and response.</p>
+    <ul class="bf-video-points"><li>See how to provide the agreement and client message</li><li>Understand classifications, evidence, confidence and boundary risk</li><li>Follow the response and save workflow</li></ul>
+    <a class="bf-video-open" href="https://d2ol7oe51mr4n9.cloudfront.net/user_3OATvYGB2W3rccijgjRgdKUPrh0/2c39d92d-5e87-4a6d-9a8b-0d849b65d581.mp4" target="_blank" rel="noopener noreferrer">Open walkthrough in a new tab ↗</a>
+  </div>
+  <div class="bf-video-frame">
+    <video controls playsinline preload="metadata" aria-label="BoundaryFlow AI product walkthrough, approximately 88 seconds">
+      <source src="https://d2ol7oe51mr4n9.cloudfront.net/user_3OATvYGB2W3rccijgjRgdKUPrh0/2c39d92d-5e87-4a6d-9a8b-0d849b65d581.mp4" type="video/mp4">
+      Your browser does not support embedded video. <a href="https://d2ol7oe51mr4n9.cloudfront.net/user_3OATvYGB2W3rccijgjRgdKUPrh0/2c39d92d-5e87-4a6d-9a8b-0d849b65d581.mp4" target="_blank" rel="noopener noreferrer">Open the BoundaryFlow walkthrough.</a>
+    </video>
+    <div class="bf-video-caption"><span>BOUNDARYFLOW AI · PRODUCT WALKTHROUGH</span><span>1 min 28 sec</span></div>
+  </div>
+</section>
+
+<div class="bf-landing-strip"><span>MADE FOR INDEPENDENT PROFESSIONALS</span><div><b>Freelancers</b><i></i><b>Consultants</b><i></i><b>Creative studios</b><i></i><b>Service providers</b></div></div>
 
   <section id="bfWhyItMatters" class="bf-section bf-problem-section">
     <div class="bf-section-intro"><span class="bf-section-kicker">THE MOMENT THAT COSTS YOU</span><h2>The work is one thing.<br><em>Knowing where it ends is another.</em></h2><p>You want to keep a good client relationship. You also need to protect your time, your agreement and the value of your work.</p></div>

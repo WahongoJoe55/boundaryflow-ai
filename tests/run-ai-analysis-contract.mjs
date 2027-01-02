@@ -256,6 +256,16 @@ check('Provider diagnostics expose only allowlisted stage codes and transport ca
   && !source.includes('transport_error_name')
   && /console\.error\("analysis_request_failed", JSON\.stringify\(diagnostics\)\)/.test(source));
 
+check('Owner development access is checked against a private server-side allowlist after verified authentication',
+  /from\("owner_access_grants"\)/.test(source)
+  && /authData\.user\.email/.test(source)
+  && /\.eq\("enabled", true\)/.test(source));
+check('Owner development access bypasses quota reservation only for an allowlisted verified account',
+  source.indexOf('authClient.auth.getUser()') < source.indexOf('from("owner_access_grants")')
+  && /if \(!hasOwnerAccess\)\s*\{[\s\S]*?reserve_analysis_usage/.test(source));
+check('Owner access skips usage finalization while normal accounts retain reservation finalization',
+  /if \(usageEventId\)\s*\{[\s\S]*?finalize_analysis_usage_result/.test(source));
+
 const failed = checks.filter(x => x.result === 'FAIL');
 console.log(JSON.stringify({ suite: 'ai-analysis-endpoint-contract', total: checks.length, passed: checks.length - failed.length, failed: failed.length, checks }, null, 2));
 if (failed.length) process.exitCode = 1;

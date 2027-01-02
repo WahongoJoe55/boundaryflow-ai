@@ -59,6 +59,34 @@ Deno.serve(async (request: Request) => {
     const admin = createClient(supabaseUrl, serviceRoleKey, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const ownerEmail = (authData.user.email ?? "").trim().toLowerCase();
+    const { data: ownerGrant, error: ownerGrantError } = await admin
+      .from("owner_access_grants")
+      .select("email")
+      .eq("email", ownerEmail)
+      .eq("enabled", true)
+      .maybeSingle();
+    if (ownerGrantError) {
+      console.error("entitlement_owner_access_lookup_failed", ownerGrantError.code);
+      return response({ error: "entitlement_unavailable" }, 503, origin);
+    }
+    if (ownerGrant) {
+      return response({
+        authenticated: true,
+        entitlement_status: "owner_access",
+        plan: {
+          key: "owner", version: 1, name: "Owner development access",
+          currency: "USD", amount_minor: 0, billing_interval: "none",
+          entitlements: { all_features: true, unlimited_analyses: true, analysis_limit_monthly: null },
+        },
+        subscription: null,
+        trial: null,
+        server_time: new Date().toISOString(),
+        saved_work_access: true,
+        new_analysis_allowed: true,
+        owner_access: true,
+      }, 200, origin);
+    }
     const nowDate = new Date();
     const now = nowDate.toISOString();
     const { data: subscriptions, error: subscriptionError } = await admin

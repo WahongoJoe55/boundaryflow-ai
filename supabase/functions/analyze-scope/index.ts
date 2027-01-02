@@ -509,6 +509,7 @@ Deno.serve(async (request: Request) => {
 
   let usageEventId = "";
   let admin: ReturnType<typeof createClient> | null = null;
+  let hasOwnerAccess = false;
   let failureStage = "request_processing";
   const requestStartedAt = performance.now();
   let stageStartedAt = requestStartedAt;
@@ -547,6 +548,20 @@ Deno.serve(async (request: Request) => {
     admin = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
       auth: { persistSession: false, autoRefreshToken: false },
     });
+    const ownerEmail = (authData.user.email ?? "").trim().toLowerCase();
+    const { data: ownerGrant, error: ownerGrantError } = await admin
+      .from("owner_access_grants")
+      .select("email")
+      .eq("email", ownerEmail)
+      .eq("enabled", true)
+      .maybeSingle();
+    if (ownerGrantError) {
+      console.error("analysis_owner_access_lookup_failed", ownerGrantError.code);
+      return reply({ error: "entitlement_unavailable" }, 503, origin);
+    }
+    hasOwnerAccess = Boolean(ownerGrant);
+
+    if (!hasOwnerAccess) {
     const { data: reservation, error: reservationError } = await admin.rpc(
       "reserve_analysis_usage",
       {
@@ -593,6 +608,7 @@ Deno.serve(async (request: Request) => {
           ? "analysis_already_in_progress" : "analysis_result_unavailable",
       }, 409, origin);
     }
+    }
 
     advanceStage("model_call");
     const rawResult = await callModel(input);
@@ -604,18 +620,20 @@ Deno.serve(async (request: Request) => {
     }
 
     advanceStage("usage_finalization");
-    const storedPayload = { request_fingerprint: requestFingerprint, analysis: result };
-    const { data: finalised, error: finaliseError } = await admin.rpc(
-      "finalize_analysis_usage_result",
-      { p_usage_event_id: usageEventId, p_result: storedPayload },
-    );
-    if (finaliseError || finalised !== true) {
-      console.error("analysis_finalization_failed", finaliseError?.code ?? "reservation_not_finalised");
-      await releaseReservation(admin, usageEventId);
+    if (usageEventId) {
+      const storedPayload = { request_fingerprint: requestFingerprint, analysis: result };
+      const { data: finalised, error: finaliseError } = await admin.rpc(
+        "finalize_analysis_usage_result",
+        { p_usage_event_id: usageEventId, p_result: storedPayload },
+      );
+      if (finaliseError || finalised !== true) {
+        console.error("analysis_finalization_failed", finaliseError?.code ?? "reservation_not_finalised");
+        await releaseReservation(admin, usageEventId);
+        usageEventId = "";
+        return reply({ error: "analysis_finalization_unavailable" }, 503, origin);
+      }
       usageEventId = "";
-      return reply({ error: "analysis_finalization_unavailable" }, 503, origin);
     }
-    usageEventId = "";
     advanceStage("completed");
     console.info("analysis_stage_timings", JSON.stringify({
       outcome: "success",
